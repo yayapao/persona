@@ -136,22 +136,6 @@
       "main" : 1
     }
   },
-  "apple/PersonaWatch/WatchPetView.swift" : {
-    "directory-listing" : {
-      "main" : 1
-    },
-    "file-read" : {
-      "main" : 2
-    },
-    "image-decode" : {
-      "main" : 1
-    }
-  },
-  "apple/PersonaWatchWidgets/PetComplicationView.swift" : {
-    "image-decode" : {
-      "main" : 1
-    }
-  },
   "apple/Shared/APIClient.swift" : {
     "file-read" : {
       "main" : 2

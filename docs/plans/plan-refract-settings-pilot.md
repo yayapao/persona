@@ -240,7 +240,7 @@ production integration is permitted.**
 These are required after the implementation exists, on the same exact source and mapping:
 
 - Android: compile the experimental host and the generated Kotlin in `:feature:settings`, compile the ordinary app,
-  and run `scripts/ci/android.sh` for affected checks. Run existing `AboutBuildCommitTest` and
+  and run [android.sh](https://github.com/nwverse/persona/blob/76c0e8e0ba/scripts/ci/android.sh) for affected checks. Run existing `AboutBuildCommitTest` and
   `AboutBuildCommitShotsTest`, plus new adapter/fallback tests. Report the actual commands and results.
 - iOS: run `scripts/ci/apple.sh` and the required project generation/build with the minimum supported Xcode 26.0
   toolchain. Run relevant settings, localization, token and performance tests. Linux Swift parsing is not an iOS
@@ -285,7 +285,7 @@ performance improvement from static inspection.
   including Glass and enlarged text. Keep one stable identity per row, no collection derivation in composable view
   bodies and no framework reads in composition. Compare release/package contents and startup; no new runtime or
   launch work.
-- HarmonyOS follows the physical procedure in `docs/harmony/device-validation.md`: record device/API/build/hash,
+- HarmonyOS follows the physical procedure in [device-validation.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/harmony/device-validation.md): record device/API/build/hash,
   refresh rate and profiler, use at least 30 measured samples after warm-up and report distribution/p95. At 60 Hz,
   p95 is at most 16.7 ms with fewer than 5% of frames over two frame intervals; at 120 Hz use 8.3 ms. Keep network
   readiness separate. Do not extrapolate these physical targets from an emulator.

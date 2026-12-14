@@ -52,7 +52,7 @@ People and Agents follow the same steps, each with their own GitHub account. Tem
 <!-- moved-from: CLAUDE.md "Build and verify" -->
 ## Build and verify
 
-- Portable CI: `scripts/ci/server.sh`, `scripts/ci/web.sh`, `scripts/ci/android.sh`, `scripts/ci/apple.sh`, `scripts/ci/scripts.sh`;
+- Portable CI: `scripts/ci/server.sh`, `scripts/ci/web.sh`, [android.sh](https://github.com/nwverse/persona/blob/76c0e8e0ba/scripts/ci/android.sh), `scripts/ci/apple.sh`, `scripts/ci/scripts.sh`;
   runtime/SDK checks: `scripts/ci/runtimes.sh`. Same scripts locally and on hosted runners, no private config or signing secrets.
   Dependencies, optional path filters, coverage and cost: `docs/operations/testing.md` ("Hosted CI"). Manual dispatch defaults to all
   platform checks; PRs run the incremental checks described above.
@@ -64,9 +64,9 @@ People and Agents follow the same steps, each with their own GitHub account. Tem
   (`docs/operations/testing.md`, "Development builds"). Before xcodegen / Xcode, run `python3 scripts/persona_config.py xcconfig`, and
   before a phone or Designed-for-iPad build in Xcode, `native/app-core/scripts/build-apple.sh` with no flag; before a manual `xcodebuild`,
   `eval "$(python3 scripts/persona_config.py env)"` or an old Xcode reports errors that look like someone else's breakage.
-- Android: `scripts/app/android.sh [install|apk|test|lint|shots]` (`docs/android/android.md`).
+- Android: `scripts/app/android.sh [install|apk|test|lint|shots]` ([android.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android.md)).
 - Shared Rust core: `scripts/ci/core.sh` (needs rustup); a change to a wire type regenerates the clients' codecs (`native/app-core/README.md`).
-- HarmonyOS: from `harmony/`, run `../scripts/ci/harmony-host.sh` (Node.js 24+, includes the domain suite), then `devecocli build --build-mode release` with the API 26 SDK and locked native SSH core. Native device checks and fixture setup: `docs/harmony/harmony.md` ("Verification").
+- HarmonyOS: from `harmony/`, run `../scripts/ci/harmony-host.sh` (Node.js 24+, includes the domain suite), then `devecocli build --build-mode release` with the API 26 SDK and locked native SSH core. Native device checks and fixture setup: [harmony.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/harmony/harmony.md#verification).
 - Web: `cd web && npm test && npm run build`, the build again after merging the latest `origin/main` (it prints the first screen's room under
   `FIRST_SCREEN_BUDGET`; changes in flight share it); deploy with `scripts/deploy/deploy.sh web` (`docs/web/web.md`).
 - Docs: `python3 scripts/test/test_doc_paths.py`, `python3 scripts/test/test_doc_go_paths.py`, `python3 scripts/test/test_doc_sections.py`

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds the desktop packages for one platform.
+# Builds the desktop packages for Apple silicon.
 #
-#   scripts/ci/desktop-package.sh mac|win
+#   scripts/ci/desktop-package.sh mac
 #
 #   CSC_LINK (+ CSC_KEY_PASSWORD)     sign with this certificate; without it the package is an explicitly unsigned
 #                                     development build with a placeholder app ID.
@@ -12,13 +12,12 @@
 #                                     a file, so it is written to a private temporary file for the build only.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
-target="${1:?usage: scripts/ci/desktop-package.sh mac|win}"
-case "$target" in
-  mac) platform=mac ;;
-  win) platform=win ;;
-  *) printf 'usage: scripts/ci/desktop-package.sh mac|win\n' >&2; exit 2 ;;
-esac
-args=(--"$platform" --publish never)
+target="${1:?usage: scripts/ci/desktop-package.sh mac}"
+if [[ "$target" != mac ]]; then
+  printf 'usage: scripts/ci/desktop-package.sh mac\n' >&2
+  exit 2
+fi
+args=(--mac --arm64 --publish never)
 if [[ -n "${PERSONA_DESKTOP_VERSION:-}" ]]; then
   if [[ ! "$PERSONA_DESKTOP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
     printf 'desktop-package: FAIL PERSONA_DESKTOP_VERSION is not a semantic version: %s\n' "$PERSONA_DESKTOP_VERSION" >&2
@@ -57,12 +56,10 @@ else
   printf 'desktop-package: no signing certificate supplied; producing an explicitly unsigned development package\n'
   ci_run 'Desktop unsigned package' 2400 npm --prefix desktop run dist:unsigned -- "${args[@]}"
 fi
-if [[ "$target" == mac ]]; then
-  images=(desktop/release/Persona-*-mac-universal.dmg)
-  if [[ ${#images[@]} -ne 1 || ! -f "${images[0]}" ]]; then
-    printf 'desktop-package: FAIL expected exactly one universal macOS DMG\n' >&2
-    exit 1
-  fi
-  ci_run 'Desktop macOS 15 universal artifact' 180 python3 scripts/release/check_macos_artifact.py \
-    desktop/release/mac-universal/Persona.app "${images[0]}"
+images=(desktop/release/Persona-*-mac-arm64.dmg)
+if [[ ${#images[@]} -ne 1 || ! -f "${images[0]}" ]]; then
+  printf 'desktop-package: FAIL expected exactly one Apple silicon macOS DMG\n' >&2
+  exit 1
 fi
+ci_run 'Desktop macOS 15 arm64 artifact' 180 python3 scripts/release/check_macos_artifact.py \
+  desktop/release/mac-arm64/Persona.app "${images[0]}"

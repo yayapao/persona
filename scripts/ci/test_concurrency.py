@@ -30,7 +30,7 @@ def group(filename, repo='example/project', branch='main', full='true', lanes='a
 class ConcurrencyTests(unittest.TestCase):
     def test_all_manual_entry_points_cancel_same_branch_lane_not_same_commit_key(self):
         for filename, prefix in [('ci.yml', 'ci'), ('apple-test.yml', 'apple'),
-                                 ('server-test.yml', 'server'), ('android-test.yml', 'android'),
+                                 ('server-test.yml', 'server'),
                                  ('scripts-tests.yml', 'scripts'), ('web-ui-e2e.yml', 'web-ui-e2e')]:
             with self.subTest(filename=filename):
                 config = workflow(filename)['concurrency']
@@ -59,7 +59,7 @@ class ConcurrencyTests(unittest.TestCase):
         self.assertNotEqual(group('server-test.yml', tests='true'), group('server-test.yml', tests='false'))
         # Stable file prefixes deduplicate direct/reusable lane dispatches without
         # reusing the caller's github.workflow group, which would cancel the caller.
-        for filename in ('apple-test.yml', 'server-test.yml', 'android-test.yml', 'scripts-tests.yml'):
+        for filename in ('apple-test.yml', 'server-test.yml', 'scripts-tests.yml'):
             self.assertNotIn('github.workflow', workflow(filename)['concurrency']['group'])
         self.assertEqual(set(workflow('ci.yml')['on']), {'workflow_dispatch'})
         self.assertIn('workflow_call', workflow('apple-test.yml')['on'])
@@ -76,7 +76,7 @@ class ConcurrencyTests(unittest.TestCase):
 
     def test_heavy_matrices_keep_all_shards_with_bounded_parallelism(self):
         for filename, job, maximum, size in [('server-test.yml', 'server', 2, 7),
-                                              ('android-test.yml', 'android', 2, 2),
+
                                               ('scripts-tests.yml', 'scripts', 1, 2)]:
             with self.subTest(filename=filename):
                 strategy = workflow(filename)['jobs'][job]['strategy']

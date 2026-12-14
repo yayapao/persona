@@ -38,5 +38,5 @@ client's resources and are not in these cases.
 
 - Android: `cd android && ./gradlew :core:domain:test --tests '*ToolNamingFixtureTest*'` (`ToolNaming.kt`, the row subject
   `toolSubject` in `Rows.kt`).
-- iOS reads these cases in a later change (`docs/plans/android-ios-alignment/phase-4-staying-aligned.md`, R2); until then
+- iOS reads these cases in a later change ([phase-4-staying-aligned.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/plans/android-ios-alignment/phase-4-staying-aligned.md), R2); until then
   `ToolNamingTests` holds the same cases. Where they disagree, iOS is the reference and these cases follow.

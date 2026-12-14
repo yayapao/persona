@@ -15,13 +15,6 @@
       "ios": [
         "apple/Persona/Views/Chats/AgentListRows.swift",
         "apple/Persona/Views/Agents/PersonalAgentListView.swift"
-      ],
-      "android": [
-        "android/feature/agents/src/main/kotlin/persona/feature/agents/AgentsScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/AgentListPage.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -35,12 +28,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Chats/ArchivedAgentsView.swift"
-      ],
-      "android": [
-        "android/app/src/main/java/persona/android/ui/ShellCompareRuns.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/PersonalAgentsSheet.ets"
       ]
     }
   },
@@ -53,14 +40,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Chats/WorktreeSidebarMenu.swift"
-      ],
-      "android": [
-        "android/feature/agents/src/main/kotlin/persona/feature/agents/NewAgentModelPicker.kt",
-        "android/feature/agents/src/main/kotlin/persona/feature/agents/NewAgentOrchestratorPicker.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/AgentStartPicker.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -74,13 +53,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Chats/AgentListRows.swift"
-      ],
-      "android": [
-        "android/feature/agents/src/main/kotlin/persona/feature/agents/AgentsScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/AgentDirectoryRowContent.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -90,14 +62,6 @@
       "web": [
         "web/src/views/WorkspaceBoard.tsx",
         "web/src/views/workspace-board/BulkControls.tsx"
-      ],
-      "android": [
-        "android/app/src/main/java/persona/android/ui/ShellWorkspaceBoard.kt",
-        "android/feature/agents/src/main/kotlin/persona/feature/agents/workspaceboard/WorkspaceBoardCards.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/AgentRepositoryRows.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -119,15 +83,6 @@
       "ios": [
         "apple/Persona/Views/Chat/ChatView.swift",
         "apple/Persona/Views/Chat/ComposerTopSlot.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChatStatusPanel.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/BackgroundTasksPanel.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/AgentReadingBar.ets",
-        "harmony/entry/src/main/ets/components/ComposerTopStrip.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -144,15 +99,6 @@
       "ios": [
         "apple/Persona/Views/Chat/ChatView.swift",
         "apple/Persona/Views/Chat/ComposerParts.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChatComposer.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ComposerAttachments.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChatPageOverlays.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/ConversationComposerPasteSlot.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -169,17 +115,6 @@
         "apple/Persona/Views/Chat/ChatView.swift",
         "apple/Persona/Views/Chat/PromptComposer.swift",
         "apple/Persona/Views/Chat/ComposerParts.swift"
-      ],
-      "android": [
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/AssistantScreen.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChatComposer.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/LargeWindowComposer.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/SessionComposerModeChip.ets",
-        "harmony/entry/src/main/ets/components/ComposerTalkCapsule.ets",
-        "harmony/entry/src/main/ets/components/PhoneComposerGlow.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -195,13 +130,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Chat/ChatView.swift"
-      ],
-      "android": [
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/AssistantScreen.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChatScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -216,12 +144,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Chat/ChatView.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChatScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -233,13 +155,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Assistant/Tasks/TaskSheets.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/AssistantTaskSheets.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/TaskTrayStartActions.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -264,18 +179,6 @@
         "apple/Persona/Views/Chat/ChatView.swift",
         "apple/Persona/Views/Chat/ShellQuestionCard.swift",
         "apple/Persona/Views/Assistant/Tasks/SupervisionViews.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/InteractionPanel.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/TaskShellQuestion.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ToDecidePanel.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChildSessionCards.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/InteractionDecisionForm.ets",
-        "harmony/entry/src/main/ets/components/AgentPendingCards.ets",
-        "harmony/entry/src/main/ets/components/TaskStartupQuestionCard.ets",
-        "harmony/entry/src/main/ets/components/VerifyDrawerSheet.ets"
       ]
     }
   },
@@ -290,14 +193,6 @@
       "ios": [
         "apple/Persona/Views/Chat/ChatView.swift",
         "apple/Persona/Views/Chat/MessageMenu.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/MessageActionBar.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChatMessageActions.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/PhoneMessageLift.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -312,14 +207,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Chat/MessageMenu.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChatMessageActions.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/MessageShare.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/PhoneMessageLift.ets",
-        "harmony/entry/src/main/ets/components/PhoneChatForward.ets"
       ]
     }
   },
@@ -332,17 +219,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Chat/MessageMenu.swift"
-      ],
-      "visionos": [
-        "apple/Vision/Media/MessageGestures.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/MessageSelection.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ReplySelectionGeometry.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/BatchSelectionBar.ets",
-        "harmony/entry/src/main/ets/components/PhoneMessageLift.ets"
       ]
     }
   },
@@ -361,19 +237,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Chat/ChatView.swift"
-      ],
-      "visionos": [
-        "apple/Vision/App/VisionScenes.swift"
-      ],
-      "android": [
-        "android/app/src/main/java/persona/android/ui/AgentsOverlay.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChatPageOverlays.kt",
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/SecondOpinionPanel.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/ShellOverlayHost.ets",
-        "harmony/entry/src/main/ets/components/ChatEdgeScrubOverlay.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -391,13 +254,6 @@
         "apple/Persona/Views/Chat/ReplyFileRows.swift",
         "apple/Persona/Views/Chat/ToolViewAttachments.swift",
         "apple/Persona/Views/Chat/TurnAttachments.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/FileCards.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/ReplyFileRows.ets",
-        "harmony/entry/src/main/ets/components/RichFileContentView.ets"
       ]
     }
   },
@@ -413,12 +269,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Chat/ChatView.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChatScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -434,14 +284,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Chat/ChatView.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/ChatSiblingTabs.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/PhoneAllChats.ets",
-        "harmony/entry/src/main/ets/components/AgentReadingBar.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -458,14 +300,6 @@
       "ios": [
         "apple/Persona/Views/Chat/ChatView.swift",
         "apple/Persona/Views/Chat/MessageMenu.swift"
-      ],
-      "android": [
-        "android/feature/chat/src/main/kotlin/persona/feature/chat/MessageShare.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/ChatExportSheet.ets",
-        "harmony/entry/src/main/ets/components/AgentSharingSheet.ets",
-        "harmony/entry/src/main/ets/components/PhoneChatForward.ets"
       ]
     }
   },
@@ -483,14 +317,6 @@
         "apple/Persona/Views/Machines/ComputerSection.swift",
         "apple/Persona/Views/Settings/SettingsView.swift",
         "apple/Persona/Views/Shell/ShellStatus.swift"
-      ],
-      "android": [
-        "android/feature/machines/src/main/kotlin/persona/feature/machines/MachinesScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/DevicePage.ets",
-        "harmony/entry/src/main/ets/components/ResourcesPage.ets",
-        "harmony/entry/src/main/ets/components/SignedInDevicesPage.ets"
       ]
     }
   },
@@ -502,9 +328,6 @@
       ],
       "ios": [
         "apple/Modules/ScreenShare/ScreenSharePreview.swift"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -532,16 +355,6 @@
       "ios": [
         "apple/Persona/Views/Settings/ExtensionSlots.swift",
         "apple/Persona/Views/Inbox/InboxItemSlot.swift"
-      ],
-      "watchos": [
-        "apple/PersonaWatch/WatchExtensionSurfaces.swift"
-      ],
-      "android": [
-        "android/feature/settings/src/main/kotlin/persona/feature/settings/ExtensionSlots.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/ExtensionNavigationPage.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -557,16 +370,6 @@
       "ios": [
         "apple/Persona/Views/Settings/ExtensionMap.swift",
         "apple/Persona/Views/WebPublishing/WebPublishingPreviewSheet.swift"
-      ],
-      "watchos": [
-        "apple/PersonaWatch/WatchExtensionSurfaces.swift"
-      ],
-      "android": [
-        "android/feature/settings/src/main/kotlin/persona/feature/settings/DashboardPages.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/ExtensionNavigationPage.ets",
-        "harmony/entry/src/main/ets/components/ExtensionPage.ets"
       ]
     }
   },
@@ -582,14 +385,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Chat/FileViewer.swift"
-      ],
-      "android": [
-        "android/feature/files/src/main/kotlin/persona/feature/files/FilesScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/FileInfoSheet.ets",
-        "harmony/entry/src/main/ets/components/FileEditSheet.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -605,15 +400,6 @@
         "apple/Persona/Views/Chat/FileViewer.swift",
         "apple/Persona/Views/Chat/HTMLFileView.swift",
         "apple/Persona/Views/Chat/ArchiveFileView.swift"
-      ],
-      "android": [
-        "android/feature/files/src/main/kotlin/persona/feature/files/FilePreview.kt",
-        "android/feature/files/src/main/kotlin/persona/feature/files/HtmlPreview.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/RichFileContentView.ets",
-        "harmony/entry/src/main/ets/components/HTMLFileView.ets",
-        "harmony/entry/src/main/ets/components/ArchivePreviewView.ets"
       ]
     }
   },
@@ -631,13 +417,6 @@
       "ios": [
         "apple/Persona/Views/Chat/ChatView.swift",
         "apple/Persona/Views/Chats/WorktreeSidebarMenu.swift"
-      ],
-      "android": [
-        "android/feature/files/src/main/kotlin/persona/feature/files/FilesScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/WorkspacePatch.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -656,15 +435,6 @@
         "apple/Persona/Views/Inbox/InboxView.swift",
         "apple/Persona/Views/Inbox/ConnectorThread/ThreadComposer.swift",
         "apple/Persona/Views/Inbox/Lark/LarkComposer.swift"
-      ],
-      "android": [
-        "android/feature/inbox/src/main/kotlin/persona/feature/inbox/InboxTopBar.kt",
-        "android/feature/inbox/src/main/kotlin/persona/feature/inbox/ReplyComposer.kt",
-        "android/feature/inbox/src/main/kotlin/persona/feature/inbox/LarkScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/InboxWorkspacePage.ets",
-        "harmony/entry/src/main/ets/components/InboxActionsViews.ets"
       ]
     }
   },
@@ -680,17 +450,6 @@
       "ios": [
         "apple/Persona/Views/Inbox/InboxView.swift",
         "apple/Persona/Views/Inbox/InboxTodoViews.swift"
-      ],
-      "android": [
-        "android/feature/inbox/src/main/kotlin/persona/feature/inbox/InboxScreen.kt",
-        "android/feature/inbox/src/main/kotlin/persona/feature/inbox/InboxTopBar.kt",
-        "android/feature/inbox/src/main/kotlin/persona/feature/inbox/InboxSelection.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/InboxWorkspacePage.ets",
-        "harmony/entry/src/main/ets/components/InboxActionsViews.ets",
-        "harmony/entry/src/main/ets/components/BatchSelectionBar.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -711,14 +470,6 @@
         "apple/Persona/Views/Knowledge/KnowledgeView.swift",
         "apple/Persona/Views/Knowledge/KnowledgeMapView.swift",
         "apple/Persona/Views/Knowledge/KBTopicViews.swift"
-      ],
-      "android": [
-        "android/module/knowledge-ui/src/main/kotlin/persona/module/knowledge/KnowledgeScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/KnowledgeWorkspacePage.ets",
-        "harmony/entry/src/main/ets/components/PhoneKnowledgeMap.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -732,13 +483,6 @@
       "ios": [
         "apple/Persona/Views/Shell/HealthPlacePage.swift",
         "apple/Persona/Views/Assistant/HealthReportsView.swift"
-      ],
-      "watchos": [
-        "apple/PersonaWatch/WatchAllDayView.swift",
-        "apple/PersonaWatch/WatchIntakePreview.swift"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/HealthWorkspacePage.ets"
       ]
     }
   },
@@ -756,15 +500,6 @@
       "ios": [
         "apple/Persona/Recording/MeetingHome.swift",
         "apple/Persona/Recording/MeetingFloatingWindow.swift"
-      ],
-      "watchos": [
-        "apple/PersonaWatch/WatchRecordingView.swift",
-        "apple/PersonaWatch/WatchMeetingViews.swift"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/MeetingTapesPage.ets",
-        "harmony/entry/src/main/ets/components/PhoneMeetingServices.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -777,16 +512,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Messages/MessagesViews.swift"
-      ],
-      "android": [
-        "android/feature/inbox/src/main/kotlin/persona/feature/inbox/LarkMessagesScreen.kt",
-        "android/feature/inbox/src/main/kotlin/persona/feature/inbox/collab/CollabGroupsScreen.kt",
-        "android/feature/inbox/src/main/kotlin/persona/feature/inbox/collab/CollabComposer.kt",
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/StarredMessagesScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/BotmuxMessagesView.ets",
-        "harmony/entry/src/main/ets/components/StarredMessagesSheet.ets"
       ]
     }
   },
@@ -800,12 +525,6 @@
         "apple/Persona/DesignSystem/ShellTabBar.swift",
         "apple/Persona/Views/Shell/TabPins.swift",
         "apple/Persona/Views/Shell/MoreTab.swift"
-      ],
-      "android": [
-        "android/app/src/main/java/persona/android/ui/Root.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -822,14 +541,6 @@
         "apple/Persona/Views/Assistant/AssistantSidebar.swift",
         "apple/Persona/Views/Assistant/AssistantSidebarDirections.swift",
         "apple/Persona/Views/Shell/UnifiedSidebar.swift"
-      ],
-      "android": [
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/AssistantSidebarContent.kt",
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/SpacesSidebar.kt",
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/SidebarCompactConversationRow.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -844,14 +555,6 @@
       "ios": [
         "apple/Persona/Views/Assistant/AssistantSidebar.swift",
         "apple/Persona/Views/Shell/UnifiedSidebar.swift"
-      ],
-      "android": [
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/AssistantSidebarContent.kt",
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/SidebarCompactConversationRow.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/PhoneRecentChatMenu.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -868,13 +571,6 @@
       "ios": [
         "apple/Persona/Views/Assistant/AssistantSidebar.swift",
         "apple/Persona/Views/Shell/UnifiedSidebar.swift"
-      ],
-      "android": [
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/SidebarDrawerHeader.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/ShellHoverDeck.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -889,15 +585,6 @@
       "ios": [
         "apple/Persona/Views/Assistant/AssistantSidebar.swift",
         "apple/Persona/Views/Shell/UnifiedSidebar.swift"
-      ],
-      "android": [
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/SidebarNavGrid.kt",
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/SidebarPageSections.kt",
-        "android/app/src/main/java/persona/android/ui/MergedSidebar.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/core/SidebarNavigation.ts",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -917,13 +604,6 @@
         "apple/Persona/Features/Overview/OverviewView.swift",
         "apple/Persona/Features/Overview/OverviewSectionsView.swift",
         "apple/Persona/Features/Overview/OverviewTilesView.swift"
-      ],
-      "android": [
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/overview/OverviewScreen.kt",
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/overview/OverviewArrangeSection.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/OverviewPage.ets"
       ]
     }
   },
@@ -936,13 +616,6 @@
       ],
       "ios": [
         "apple/Persona/Features/Overview/OverviewView.swift"
-      ],
-      "android": [
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/overview/OverviewScreen.kt",
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/overview/OverviewArrangeSection.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/OverviewPage.ets"
       ]
     }
   },
@@ -957,13 +630,6 @@
       "ios": [
         "apple/Persona/Views/Assistant/AssistantSidebar.swift",
         "apple/Persona/Views/Chats/WorktreeSidebarMenu.swift"
-      ],
-      "android": [
-        "android/feature/agents/src/main/kotlin/persona/feature/agents/SpaceCards.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/AgentRepositoryRows.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -977,10 +643,6 @@
       ],
       "ios": [
         "apple/Modules/WeeklyReview/WeeklyReviewSettingsView.swift"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/ReviewCenterPage.ets",
-        "harmony/entry/src/main/ets/components/WeeklyReviewCallSheet.ets"
       ]
     }
   },
@@ -995,15 +657,6 @@
       ],
       "ios": [
         "apple/Persona/Features/NavigationSchedules/CronScheduleEditorView.swift"
-      ],
-      "android": [
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/proactive/CronScheduleSection.kt",
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/proactive/TaskEditor.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/CronScheduleEditor.ets",
-        "harmony/entry/src/main/ets/components/SettingsV2Subpages.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -1029,18 +682,6 @@
       ],
       "macos": [
         "apple/Mac/Sources/PersonaMac/MacSettings.swift"
-      ],
-      "android": [
-        "android/feature/settings/src/main/kotlin/persona/feature/settings/SettingsScreen.kt",
-        "android/feature/settings/src/main/kotlin/persona/feature/settings/ExtensionSlots.kt",
-        "android/feature/settings/src/main/kotlin/persona/feature/settings/IntegrationsScreen.kt",
-        "android/feature/settings/src/main/kotlin/persona/feature/settings/CapabilityDetailScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/SettingsDirectory.ets",
-        "harmony/entry/src/main/ets/components/SettingsV2View.ets",
-        "harmony/entry/src/main/ets/components/SettingsV2Subpages.ets",
-        "harmony/entry/src/main/ets/components/SettingsPage.ets"
       ]
     }
   },
@@ -1054,13 +695,6 @@
       ],
       "ios": [
         "apple/Persona/Features/NavigationSchedules/SidebarPagesSettingsView.swift"
-      ],
-      "android": [
-        "android/feature/settings/src/main/kotlin/persona/feature/settings/SidebarPagesSettingsPage.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/NavigationOrderSheet.ets",
-        "harmony/entry/src/main/ets/components/PhoneAppearanceSettings.ets"
       ]
     }
   },
@@ -1079,14 +713,6 @@
         "apple/Mac/Sources/PersonaMac/ScreenHost.swift",
         "apple/Mac/Sources/PersonaMac/IslandWindow.swift",
         "apple/Mac/Sources/PersonaMac/StatusMenu.swift"
-      ],
-      "visionos": [
-        "apple/Vision/App/VisionShell.swift",
-        "apple/Vision/App/VisionScenes.swift"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/ShellOverlayHost.ets",
-        "harmony/entry/src/main/ets/components/ShellHoverDeck.ets"
       ]
     }
   },
@@ -1107,19 +733,6 @@
       "ios": [
         "apple/Persona/Views/Shell/ShellView.swift",
         "apple/Persona/Views/Shell/ToastDock.swift"
-      ],
-      "watchos": [
-        "apple/PersonaWatch/PersonaWatchApp.swift",
-        "apple/PersonaWatch/WatchAllDayView.swift"
-      ],
-      "android": [
-        "android/app/src/main/java/persona/android/ui/Root.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/ShellOverlayHost.ets",
-        "harmony/entry/src/main/ets/components/ShellHoverDeck.ets",
-        "harmony/entry/src/main/ets/components/ShellNeedsYou.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -1138,13 +751,6 @@
       ],
       "macos": [
         "apple/Mac/Sources/PersonaMac/MainMenu.swift"
-      ],
-      "android": [
-        "android/feature/assistant/src/main/kotlin/persona/feature/assistant/AssistantSidebarContent.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/PhoneAllChats.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -1161,13 +767,6 @@
       ],
       "ios": [
         "apple/Persona/Views/Assistant/Tasks/SupervisionViews.swift"
-      ],
-      "android": [
-        "android/feature/agents/src/main/kotlin/persona/feature/agents/taskskernel/CoreTasksScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/CoreTasksView.ets",
-        "harmony/entry/src/main/ets/components/TaskTrayStartActions.ets"
       ]
     }
   },
@@ -1185,13 +784,6 @@
       "ios": [
         "apple/Persona/Views/Assistant/Tasks/SupervisionViews.swift",
         "apple/Persona/Views/Todos/TodoDetailView.swift"
-      ],
-      "android": [
-        "android/feature/agents/src/main/kotlin/persona/feature/agents/taskskernel/CoreTasksScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/CoreTasksView.ets",
-        "harmony/entry/src/main/ets/components/TodoDecisionsSection.ets"
       ]
     }
   },
@@ -1209,15 +801,6 @@
         "apple/Persona/Views/Chats/HomeTerminalView.swift",
         "apple/Persona/Views/Chats/TerminalsView.swift",
         "apple/Persona/Views/Session/Terminal/TerminalView.swift"
-      ],
-      "android": [
-        "android/feature/terminal/src/main/kotlin/persona/feature/terminal/TerminalScreen.kt",
-        "android/feature/terminal/src/main/kotlin/persona/feature/terminal/TerminalPanesScreen.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/HomeTerminalPage.ets",
-        "harmony/entry/src/main/ets/components/TerminalsSheet.ets",
-        "harmony/entry/src/main/ets/pages/Index.ets"
       ]
     }
   },
@@ -1235,14 +818,6 @@
         "apple/Persona/Views/Todos/TodoDetailView.swift",
         "apple/Persona/Views/Todos/TodoBulk.swift",
         "apple/Persona/Views/Todos/TodoStageBar.swift"
-      ],
-      "android": [
-        "android/feature/agents/src/main/kotlin/persona/feature/agents/taskskernel/PersonalTodoSheets.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/TodoStageBar.ets",
-        "harmony/entry/src/main/ets/components/TodoDecisionsSection.ets",
-        "harmony/entry/src/main/ets/components/BatchSelectionBar.ets"
       ]
     }
   },
@@ -1262,15 +837,6 @@
         "apple/Persona/Views/Todos/TodosView.swift",
         "apple/Persona/Views/Todos/Calendar/TodoCalendarView.swift",
         "apple/Persona/Features/TasksKernel/PersonalTodosView.swift"
-      ],
-      "android": [
-        "android/feature/agents/src/main/kotlin/persona/feature/agents/taskskernel/PersonalTodosScreen.kt",
-        "android/feature/agents/src/main/kotlin/persona/feature/agents/taskskernel/PersonalTodosCalendarSection.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/TodoWorkspacePage.ets",
-        "harmony/entry/src/main/ets/components/TodoKanbanBoard.ets",
-        "harmony/entry/src/main/ets/components/TodoCalendarYearView.ets"
       ]
     }
   },
@@ -1284,13 +850,6 @@
         "apple/Persona/Views/Link/Preview.swift",
         "apple/Persona/Views/Link/PreviewBar.swift",
         "apple/Persona/Views/Link/PreviewStreamView.swift"
-      ],
-      "android": [
-        "android/app/src/main/java/persona/android/ui/ShellLinks.kt"
-      ],
-      "harmony": [
-        "harmony/entry/src/main/ets/components/HTMLFileView.ets",
-        "harmony/entry/src/main/ets/components/RichFileContentView.ets"
       ]
     }
   }

@@ -18,12 +18,11 @@ import re
 SCHEME = "PersonaOfflineUnitTests"
 PROFILES = ("full", "focused", "ipad-diagnostic", "terminal-feed")
 EXCLUDED = {
-    "PersonaWatch", "PersonaWatchWidgets", "PersonaShare",
-    "PersonaVision", "PersonaVisionWidgets", "PersonaVisionNotify", "PersonaVisionShare", "PersonaVisionUITests",
+    "PersonaShare",
     "PersonaUITests", "AboutVersionAccessibilityHost", "AboutVersionAccessibilityUITests",
 }
 CANONICAL_SCHEMES = {
-    "Persona", SCHEME, "AboutVersionVisualTests", "AboutVersionAccessibilityHost", "PersonaWatch", "PersonaVision",
+    "Persona", SCHEME, "AboutVersionVisualTests", "AboutVersionAccessibilityHost",
 }
 PACKAGES = {
     "MarkdownUI": {"url": "https://github.com/gonzalezreal/swift-markdown-ui", "from": "2.4.1"},
@@ -55,7 +54,6 @@ SOURCES = {
     ],
     "PersonaTests": [
         {"path": "PersonaTests", "excludes": ["*.json", "*.py"]},
-        {"path": "../android/refract/about/AboutVersionRow.swift"},
     ],
     "PersonaWidgets": [
         *({"path": path} for path in (
@@ -82,10 +80,9 @@ SOURCES = {
 }
 DEPENDENCIES = {
     "Persona": [
-        {"target": "PersonaWatch"},
-        {"target": "PersonaShare"},
         {"sdk": "LiveCommunicationKit.framework", "weak": True},
         {"package": "PersonaWire"},
+        {"target": "PersonaShare"},
         {"target": "PersonaWidgets"},
         {"target": "PersonaNotify"},
         *({"package": name} for name in (
@@ -123,6 +120,7 @@ OFFLINE_ACTION = {
 # these focused lanes execute, including both readiness probes and the regular
 # iPad fixture, while leaving the ordinary full-test target byte-for-byte alone.
 FOCUSED_FILES = (
+    "AboutVersionRow.swift",
     "AboutVersionRefractSupport.swift",  # AboutVersionVisualHost's production/shared models.
     "AboutVersionRefractTests.swift",   # Compact and regular visual suites share this file.
     "FakeHub.swift",                    # StarredMessagesTests constructs its real API client here.
@@ -176,11 +174,8 @@ def focused_sources(project, source_root=None, profile="focused"):
             # remains responsible for executed-suite and zero-test failures.
             if not declaration:
                 raise ValueError(f"focused suite {suite} is missing from {name}; review the source list")
-    canonical = project["targets"]["PersonaTests"]["sources"]
-    sources = [{"path": canonical[0]["path"], "includes": files}]
-    if profile != "terminal-feed":
-        sources.append(deepcopy(canonical[1]))  # The About tests compile the shared row.
-    return sources
+    canonical = project["targets"]["PersonaTests"]["sources"][0]
+    return [{"path": canonical["path"], "includes": files}]
 
 
 def _offline_action(action):
@@ -236,9 +231,8 @@ def filtered(project, profile="full", source_root=None):
     if set(project["schemes"]) != CANONICAL_SCHEMES:
         raise ValueError("the canonical project schemes changed; regenerate and review the offline graph")
     if set(project["targets"]) - set(project["schemes"]) != {
-        "PersonaTests", "PersonaWidgets", "PersonaNotify", "PersonaWatchWidgets",
-        "PersonaVisionWidgets", "PersonaVisionNotify", "PersonaVisionShare", "PersonaShare", "PersonaUITests",
-        "AboutVersionAccessibilityUITests", "PersonaVisionUITests",
+        "PersonaTests", "PersonaWidgets", "PersonaNotify", "PersonaShare", "PersonaUITests",
+        "AboutVersionAccessibilityUITests",
     }:
         raise ValueError("the canonical project targets changed; regenerate and review the offline graph")
     validate_canonical_graph(project)
@@ -253,8 +247,10 @@ def filtered(project, profile="full", source_root=None):
     host = result["targets"]["Persona"]
     host["dependencies"] = [dependency for dependency in host["dependencies"]
                             if dependency.get("target") not in EXCLUDED]
-    if host["dependencies"] != DEPENDENCIES["Persona"][2:]:
-        raise ValueError("offline host dependencies must differ only by the Watch and Share targets")
+    expected_host_dependencies = [dependency for dependency in DEPENDENCIES["Persona"]
+                                  if dependency.get("target") != "PersonaShare"]
+    if host["dependencies"] != expected_host_dependencies:
+        raise ValueError("offline host dependencies must differ only by the Share target")
     tests = result["targets"]["PersonaTests"]
     if tests["dependencies"] != DEPENDENCIES["PersonaTests"]:
         raise ValueError("offline tests must retain the canonical real Persona host dependency")

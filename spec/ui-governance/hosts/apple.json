@@ -121,27 +121,11 @@
       ]
     },
     {
-      "region": "conversation.message-selection",
-      "platform": "visionos",
-      "status": "migrated",
-      "files": [
-        "apple/Vision/Media/MessageGestures.swift"
-      ]
-    },
-    {
       "region": "conversation.overlay-and-side-chat",
       "platform": "ios",
       "status": "inventory",
       "files": [
         "apple/Persona/Views/Chat/ChatView.swift"
-      ]
-    },
-    {
-      "region": "conversation.overlay-and-side-chat",
-      "platform": "visionos",
-      "status": "inventory",
-      "files": [
-        "apple/Vision/App/VisionScenes.swift"
       ]
     },
     {
@@ -263,30 +247,12 @@
       ]
     },
     {
-      "region": "media.health-and-intake",
-      "platform": "watchos",
-      "status": "inventory",
-      "files": [
-        "apple/PersonaWatch/WatchAllDayView.swift",
-        "apple/PersonaWatch/WatchIntakePreview.swift"
-      ]
-    },
-    {
       "region": "media.recording-and-voice",
       "platform": "ios",
       "status": "inventory",
       "files": [
         "apple/Persona/Recording/MeetingHome.swift",
         "apple/Persona/Recording/MeetingFloatingWindow.swift"
-      ]
-    },
-    {
-      "region": "media.recording-and-voice",
-      "platform": "watchos",
-      "status": "inventory",
-      "files": [
-        "apple/PersonaWatch/WatchRecordingView.swift",
-        "apple/PersonaWatch/WatchMeetingViews.swift"
       ]
     },
     {
@@ -427,30 +393,12 @@
       ]
     },
     {
-      "region": "shell.desktop-and-spatial-chrome",
-      "platform": "visionos",
-      "status": "inventory",
-      "files": [
-        "apple/Vision/App/VisionShell.swift",
-        "apple/Vision/App/VisionScenes.swift"
-      ]
-    },
-    {
       "region": "shell.overlays-panels-and-widget-surfaces",
       "platform": "ios",
       "status": "inventory",
       "files": [
         "apple/Persona/Views/Shell/ShellView.swift",
         "apple/Persona/Views/Shell/ToastDock.swift"
-      ]
-    },
-    {
-      "region": "shell.overlays-panels-and-widget-surfaces",
-      "platform": "watchos",
-      "status": "inventory",
-      "files": [
-        "apple/PersonaWatch/PersonaWatchApp.swift",
-        "apple/PersonaWatch/WatchAllDayView.swift"
       ]
     },
     {

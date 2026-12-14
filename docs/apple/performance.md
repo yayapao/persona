@@ -355,7 +355,7 @@ a running `TimelineView(.animation)` relayouts the window every frame (`docs/les
 **Counter-examples.**
 - `apple/Packages/BeautifulUI/Sources/BeautifulUI/Components/PromptBar.swift:811`: a `TimelineView(.animation(minimumInterval: 1 / 30))`
   with no `paused:`.
-- `apple/PersonaWatch/PersonaWatchApp.swift:285-288`: an endless poll whose `try?` sleep swallows cancellation.
+- [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift): an endless poll whose `try?` sleep swallows cancellation.
 - Fixed before: hidden chats kept their transcript subscription and read owner after a tab switch (`docs/lessons/ios.md`,
   "Retained chat visibility").
 - Fixed before: `.tabActiveTask` restarts every time its page comes back, so work in it is paid on every switch.
@@ -385,7 +385,7 @@ launch. Everything before the first frame is time the user stares at the launch 
 
 **Counter-examples.**
 - `apple/Persona/App/AppModel.swift:2107` and `apple/Persona/App/AppModel.swift:3078`: the drafts, quotes and comments files are each read and decoded twice while `AppModel` initializes.
-- `apple/PersonaWatch/PersonaWatchApp.swift:6`: the watch's `WatchModel()` reads the keychain and the pet manifest and starts polling in `init`.
+- [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift): the watch's `WatchModel()` reads the keychain and the pet manifest and starts polling in `init`.
 
 **Do.** Show the cached state, then connect. Mark launch phases with `PerfTrace.event` so Instruments' Points of Interest
 show where the time went. `Snapshot restored` follows a successfully decoded cached snapshot and publication of its values;
@@ -642,7 +642,7 @@ Grep counts are across `apple/` without tests; they are leads to read, not each 
 **P2: keychain and UserDefaults**
 
 - `apple/Persona/App/AppModel.swift:277`: `assistantCurrent` writes UserDefaults on every set, even when the value did not change; `apple/Persona/App/AppModel.swift:229` writes `dev.openChat` on every chat open. Each write recomputes every `@AppStorage` view (49 remain, most in `apple/Persona/Views/Session/SessionPanes.swift` and `apple/Persona/Views/Session/Terminal/TerminalExtras.swift`).
-- `apple/PersonaWatch/PersonaWatchApp.swift:196`: the watch writes its whole seen-card list to UserDefaults on each refresh that finds new cards.
+- [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift): the watch writes its whole seen-card list to UserDefaults on each refresh that finds new cards.
 - `apple/Modules/ScreenShare/ScreenCredentials.swift:33`: a keychain read on the main actor when Screen Sharing opens (once per tap; minor).
 
 **P3: `@State` initial values**
@@ -650,7 +650,7 @@ Grep counts are across `apple/` without tests; they are leads to read, not each 
 - `apple/Persona/Views/Chat/ChatView.swift:4168`: `AttachPanel()` built 17–20 times in one launch (its `init` is trivial; the waste is the repeated allocation).
 - `apple/Persona/Views/Chat/AttachSheet.swift:173`: `AttachLibrary()` creates a `PHCachingImageManager` (`apple/Persona/Views/Chat/AttachSheet.swift:66`) for each discarded instance.
 - `apple/Persona/Views/Settings/NotificationSettingsView.swift:16`: `ActivityAuthorizationInfo().areActivitiesEnabled`, a system query, on every init of the view.
-- `apple/PersonaWatch/PersonaWatchApp.swift:6`: `WatchModel()` reads the keychain, reads and decodes the pet manifest (`apple/PersonaWatch/WatchPetView.swift:19`) and starts its polling loop in `init`, before the watch app's first frame.
+- [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift): `WatchModel()` reads the keychain, reads and decodes the pet manifest ([WatchPetView.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/WatchPetView.swift)) and starts its polling loop in `init`, before the watch app's first frame.
 - About 130 other `@State … = SomeClass()` were read: their `init`s only store values.
 
 **P4: work in `body`**
@@ -679,13 +679,13 @@ Grep counts are across `apple/` without tests; they are leads to read, not each 
 
 - `apple/Persona/Persona/PersonaStore.swift:566`: avatar decode and `preparingForDisplay()` on the main actor, from `body` (`apple/Persona/Persona/PersonaViews.swift:19`); `isOnPhone` checks the file system before the cache on every call.
 - `apple/Persona/Views/Chat/PhotoAttach.swift:35`: picked photos are decoded at full size, scaled and encoded to JPEG on the main actor (`MessagePhotos`); `apple/Persona/Views/Assistant/AssistantView.swift:1036-1042` does the same.
-- `apple/PersonaWatch/WatchPetView.swift:169`: `UIImage(contentsOfFile:)` in a watch row's `body`.
+- [WatchPetView.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/WatchPetView.swift): `UIImage(contentsOfFile:)` in a watch row's `body`.
 - Good: `apple/Persona/Views/Inbox/Lark/LarkMedia.swift:110`, `apple/Persona/Views/Chat/ChatImageLoader.swift:34`, `apple/Persona/Views/Settings/AvatarUploadModel.swift:82`.
 
 **P9: timers, loops and animations**
 
 - `apple/Packages/BeautifulUI/Sources/BeautifulUI/Components/PromptBar.swift:811`: `TimelineView(.animation)` at 30 fps with no `paused:`.
-- `apple/PersonaWatch/PersonaWatchApp.swift:285-288`: an endless 8 s poll started in `init` from an unstructured `Task`; `try? await Task.sleep` swallows cancellation, so a cancelled task would spin.
+- [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift): an endless 8 s poll started in `init` from an unstructured `Task`; `try? await Task.sleep` swallows cancellation, so a cancelled task would spin.
 - `apple/Persona/Views/Chat/ChatView.swift:669-675`: wakes the main actor every 500 ms while a dev chat is open to see whether the chrome has been idle; a single rescheduled deadline would do.
 - `apple/Persona/Views/Chat/ChatPin.swift:203-206`: an 8 ms main-actor sleep loop as a hand-made display link while a pinned row rises (bounded; `CADisplayLink` would follow the screen's refresh).
 

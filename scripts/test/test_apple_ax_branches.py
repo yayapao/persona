@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 APPLE = Path(__file__).resolve().parents[2] / "apple"
-SCAN = ["Persona", "Shared", "PersonaWatch", "Vision"]
+SCAN = ["Persona", "Shared"]
 
 ALLOWED = {
     "Persona/Recording/MeetingThreadView.swift": "stacks a transcript row's stamp and words at the reading size",
@@ -17,7 +17,6 @@ ALLOWED = {
     "Persona/Views/Chat/TurnChangesCard.swift": "stacks the Changed Files reading rows and review action at the reading size",
     "Persona/Views/Chat/BubbleFold.swift": "the user bubble folds by the reading size it is given",
     "Shared/Design/RecordingTokens.swift": "the recording timer's own cap",
-    "PersonaWatch/PersonaWatchApp.swift": "the watch's showLargeText launch switch",
 }
 
 USE = re.compile(r"isAccessibilitySize|\.accessibility[1-5]\b")

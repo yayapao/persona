@@ -700,24 +700,6 @@ job_sdk_go() {  # sdk/go is its own Go module (its own go.mod), not part of serv
   in_dir sdk/go step "$TIMEOUT_GO_TEST" "sdk/go: go test ./..." go test -count=1 -timeout "${_inner}s" ./...
 }
 
-job_i18n() {
-  [ "$HAVE_PY" -eq 1 ] || skip "python3 not found"
-  step "$TIMEOUT_OTHER" "python3 scripts/app/android_i18n_check.py" python3 scripts/app/android_i18n_check.py || return $?
-  # The checkers' own unittests, run from scripts/app the way CI does (their fixture paths are relative).
-  in_dir scripts/app step "$TIMEOUT_OTHER" "scripts/app: test_android_i18n_check.py self-test" \
-    python3 -B test_android_i18n_check.py || return $?
-  in_dir scripts/app step "$TIMEOUT_OTHER" "scripts/app: test_android_token_baseline.py self-test" \
-    python3 -B test_android_token_baseline.py || return $?
-  in_dir scripts/app step "$TIMEOUT_OTHER" "scripts/app: test_android_motion_baseline.py self-test" \
-    python3 -B test_android_motion_baseline.py || return $?
-  in_dir scripts/app step "$TIMEOUT_OTHER" "scripts/app: test_android_slot_order.py self-test" \
-    python3 -B test_android_slot_order.py || return $?
-  in_dir scripts/app step "$TIMEOUT_OTHER" "scripts/app: android_slot_order.py" python3 -B android_slot_order.py || return $?
-  in_dir scripts/app step "$TIMEOUT_OTHER" "scripts/app: android_token_baseline.py" python3 -B android_token_baseline.py || return $?
-  in_dir scripts/app step "$TIMEOUT_OTHER" "scripts/app: android_motion_baseline.py" python3 -B android_motion_baseline.py || return $?
-  in_dir scripts/app step "$TIMEOUT_OTHER" "scripts/app: android_compose_budget.py" python3 -B android_compose_budget.py || return $?
-  in_dir scripts/app step "$TIMEOUT_OTHER" "scripts/app: android_nested_throwables.py" python3 -B android_nested_throwables.py
-}
 
 job_external_refs() {
   [ "$HAVE_PY" -eq 1 ] || skip "python3 not found"
@@ -878,7 +860,7 @@ job_extension_schema() {
 # plan_reset empties the plan, so --each can plan one listed path after another.
 plan_reset() {
   CORE_FAIL=0
-  WEB=0; SDKTS=0; ANDROID=0; PRNEEDS=0; EXTSCHEMA=0; SERVER_BUILD=0; APPLE=0; UNMAPPED=0; GO_GUARDS=0
+  WEB=0; SDKTS=0; PRNEEDS=0; EXTSCHEMA=0; SERVER_BUILD=0; APPLE=0; UNMAPPED=0; GO_GUARDS=0
   SITE=0; SDKGO=0; EXTREFS=0; SDKBUNDLE=0; WEB_INSTALL=0; DENO_ADAPTER=0
   INTEG=(); GO_GROUPS=(); UNMAPPED_FILES=(); SCRIPT_TESTS=(); TABLE_SUITES=(); GO_FMT_FILES=(); GO_VET_GROUPS=()
   CORE_MISSING=(); INFO=()
@@ -1014,7 +996,7 @@ if [ "$ALL" -eq 0 ] && [ "$HAVE_PY" -eq 1 ] && [ -f scripts/ci/paths.py ]; then
   fi
 fi
 if [ "$ALL" -eq 1 ]; then
-  WEB=1; SDKTS=1; ANDROID=1; PRNEEDS=1; EXTSCHEMA=1; SITE=1; SDKGO=1; EXTREFS=1; SDKBUNDLE=1
+  WEB=1; SDKTS=1; PRNEEDS=1; EXTSCHEMA=1; SITE=1; SDKGO=1; EXTREFS=1; SDKBUNDLE=1
   for _d in integrations/*/; do
     if [ -f "$_d/package.json" ]; then
       _p=$(basename "$_d")
@@ -1056,7 +1038,6 @@ else
         go-vet:*) _g=${_c#go-vet:}; arr_has "$_g" "${GO_VET_GROUPS[@]:-}" || GO_VET_GROUPS+=("$_g") ;;
         go-fmt) GO_FMT_FILES+=("$f") ;;
         sdk-go) SDKGO=1 ;;
-        android) ANDROID=1 ;;
         pr-needs-issue) PRNEEDS=1 ;;
         extension-schema) EXTSCHEMA=1 ;;
         sdk-bundle) SDKBUNDLE=1 ;;
@@ -1416,8 +1397,6 @@ script_test_add() {
     scripts/test/test_external_service_refs.py) EXTREFS=1; return 0 ;;
     scripts/test/test_sdk_bundle.py) SDKBUNDLE=1; return 0 ;;
     scripts/test/test_extension_schema.py) EXTSCHEMA=1; return 0 ;;
-    scripts/app/test_android_i18n_check.py|scripts/app/test_android_token_baseline.py|\
-    scripts/app/test_android_motion_baseline.py|scripts/app/test_android_slot_order.py) ANDROID=1; return 0 ;;
   esac
   # Already added: every file of a large diff adds the same few suites again, and the grep below is a process each.
   arr_has "$1" "${SCRIPT_TESTS[@]:-}" && return 0
@@ -1618,9 +1597,6 @@ else
   if [ "${#GO_FMT_FILES[@]}" -gt 0 ]; then schedule "gofmt (changed files)" job_go_fmt ""; fi
 fi
 
-if [ "$ANDROID" -eq 1 ]; then
-  if [ "$HAVE_PY" -eq 1 ]; then schedule "android i18n" job_i18n ""; else core_missing "python3 not found; android i18n check skipped"; fi
-fi
 if [ "$PRNEEDS" -eq 1 ]; then
   if node_ok; then schedule "pr-needs-issue workflow test" job_pr_needs_issue ""; else core_missing "node >= 22 not found; pr-needs-issue test skipped"; fi
 fi

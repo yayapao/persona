@@ -76,8 +76,8 @@ archives), and give each value the App cannot work without a release check that 
 - **An XcodeGen include can add to `project.yml` but never take anything out of it.** Dictionaries merge, arrays append,
   and `project.yml`'s own values are merged last, over every include's. A later include's `key:REPLACE` replaces only
   what the includes before it merged. So what a switch must be able to remove lives in an include that is always on
-  (`apple/watch-and-share.yml`), and the switch's include, right after it, replaces those dependencies with nothing
-  (`apple/lean-dev-build.yml`); an include after the switch (Siri calls, Meta glasses) keeps its own.
+  ([watch-and-share.yml](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/watch-and-share.yml)), and the switch's include, right after it, replaces those dependencies with nothing
+  ([lean-dev-build.yml](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/lean-dev-build.yml)); an include after the switch (Siri calls, Meta glasses) keeps its own.
 - **`enable: ${VAR}` is false while `VAR` is unset.** XcodeGen leaves an unknown `${VAR}` as it is, which is no boolean.
   A switch can only be on when set, so the whole project has to be what an unset switch gives: CI, release and every
   script that has never heard of the switch get it.
@@ -1751,7 +1751,7 @@ Use an invalidation revision as the task key and handle the flag after completio
   it in `if #available(iOS 26.0, *)` with the older behavior under `else`, or go through
   `apple/Persona/DesignSystem/SystemCompat.swift`. Running it needs the iOS 18.6 simulator runtime (8.86 GB,
   `xcodebuild -downloadPlatform iOS -buildVersion 18.6`; an interrupted download resumes).
-- **A same-named stand-in calls itself on iOS.** visionOS's `apple/Vision/Compat/SwiftUICompat.swift` can reuse the system
+- **A same-named stand-in calls itself on iOS.** visionOS's [SwiftUICompat.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/Vision/Compat/SwiftUICompat.swift) can reuse the system
   names because visionOS marks those modifiers unavailable. On iOS the system modifier exists, only newer than the target:
   the module's own overload wins, and its `if #available { navigationSubtitle(…) }` calls itself. iOS helpers get their
   own names (`…WhenSupported`).

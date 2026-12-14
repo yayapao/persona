@@ -33,27 +33,19 @@ class ReleaseWorkflowTests(unittest.TestCase):
 
     def test_all_platforms_feed_the_one_verified_plan(self):
         jobs = self.pr["jobs"]
-        self.assertEqual(jobs["verify"]["needs"], ["plan", "cli-web", "android", "apple", "windows"])
-        self.assertEqual(jobs["apple"]["needs"], ["plan", "cli-web", "android"])
-        self.assertEqual(jobs["windows"]["needs"], ["plan", "cli-web", "android"])
-        self.assertEqual(jobs["android"]["environment"], "persona-release")
+        self.assertEqual(jobs["verify"]["needs"], ["plan", "cli-web", "apple"])
+        self.assertEqual(jobs["apple"]["needs"], ["plan", "cli-web"])
         self.assertEqual(jobs["apple"]["environment"], "persona-release")
-        self.assertEqual(jobs["windows"]["environment"], "persona-release")
-        for name in ("android", "apple", "windows"):
+        for name in ("apple"):
             self.assertIn("release-pr-" + name + "-", str(jobs[name]))
         self.assertNotIn("cli-web", jobs["cli-web"].get("environment", ""))
         self.assertNotIn("secrets.", str(jobs["cli-web"]))
         upload = next(step for step in jobs["cli-web"]["steps"] if step.get("uses") == "actions/upload-artifact@v4")
         self.assertEqual(upload["if"], "always()")
         self.assertIn("unverified artifacts are diagnostic only", str(jobs["cli-web"]))
-        self.assertEqual(jobs["android"]["steps"][2]["with"]["packages"], "platform-tools")
         # The December typed-web graph outgrew 4096 MB (beta.2 run 47659820187 tsc OOM, #24594);
         # every release-path web build shares the 8192 MB old-space cap.
         self.assertEqual(jobs["cli-web"]["steps"][5]["env"]["NODE_OPTIONS"], "--max-old-space-size=8192")
-        self.assertIn('--receipt "$RUNNER_TEMP/android-receipt.json"', str(jobs["android"]))
-        self.assertEqual(jobs["android"]["steps"][4]["with"]["path"], "${{ runner.temp }}/release-plan")
-        self.assertIn('RUNNER_TEMP', str(jobs["android"]))
-        self.assertNotIn("Path('release/plan.json')", str(jobs["android"]))
         self.assertIn('release-pr-plan-${{ needs.plan.outputs.pr }}', str(jobs))
         self.assertIn('release-pr-plan-${{ steps.source.outputs.number }}', str(jobs["plan"]))
         self.assertNotIn('release-pr-plan-${{ steps.plan.outputs.pr }}-${{ steps.plan.outputs.commit }}', str(jobs["plan"]))
@@ -71,9 +63,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
                     if step.get("name") == "Require every platform job to succeed before verification")
         self.assertEqual(gate["env"], {
             "CLI_WEB": "${{ needs.cli-web.result }}",
-            "ANDROID": "${{ needs.android.result }}",
             "APPLE": "${{ needs.apple.result }}",
-            "WINDOWS": "${{ needs.windows.result }}",
         })
         for failed in ("failure", "skipped", "cancelled"):
             with self.subTest(platform_result=failed):
@@ -198,7 +188,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         windows = self.pr["jobs"]["windows"]
         self.assertNotIn("apple", windows["needs"])
         self.assertNotIn("release-pr-apple", str(windows))
-        self.assertEqual(self.pr["jobs"]["verify"]["needs"], ["plan", "cli-web", "android", "apple", "windows"])
+        self.assertEqual(self.pr["jobs"]["verify"]["needs"], ["plan", "cli-web", "apple"])
 
     def test_pr_metadata_survives_the_clean_source_checkout(self):
         text = PR.read_text()
@@ -254,8 +244,6 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn("refusing to move or replace it", text)
         self.assertIn("Independently download every uploaded artifact", text)
         self.assertLess(text.index("independent_download_verified"), text.index("beta_channel_release.py"))
-        self.assertIn("check_windows_artifacts", text)
-        self.assertIn("check_android_index", text)
         self.assertNotIn("--no-verify", text)
 
     def test_schedule_opens_only_release_prs_and_never_publishes_directly(self):
@@ -411,8 +399,8 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn('ci_release_config.py public', pr)
         self.assertIn('releases/latest/download', (ROOT / 'scripts/operations/ci_release_config.py').read_text())
         self.assertIn('targetCommitish', publish)
-        self.assertLess(publish.index('for name in VERSION SHA256SUMS android.json latest.json'), publish.index('Independently download every uploaded artifact'))
-        self.assertLess(publish.index('latest.json|SHA256SUMS|VERSION|android.json|appcast.xml|appcast-beta.xml'), publish.index('for name in appcast.xml appcast-beta.xml'))
+        self.assertLess(publish.index('for name in VERSION SHA256SUMS latest.json'), publish.index('Independently download every uploaded artifact'))
+        self.assertLess(publish.index('latest.json|SHA256SUMS|VERSION|appcast.xml|appcast-beta.xml'), publish.index('for name in appcast.xml appcast-beta.xml'))
         self.assertLess(publish.index('for name in appcast.xml appcast-beta.xml'), publish.index('Independently download every uploaded artifact'))
         self.assertLess(publish.index('Wait for the tag-triggered container and Release workflow'), publish.index('Upload verified downloads'))
         self.assertIn('github.event.workflow_run.actor.login', publish)
@@ -424,7 +412,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn('release-pr: [0-9]+', text)
         self.assertIn("steps.owner.outputs.release_pr == 'false'", text)
         self.assertIn('release-publish owns its exact artifacts', text)
-        self.assertIn('for name in VERSION SHA256SUMS android.json latest.json', PUBLISH.read_text())
+        self.assertIn('for name in VERSION SHA256SUMS latest.json', PUBLISH.read_text())
 
     def test_darwin_sign_gate_checks_only_secret_presence_and_skips_gracefully(self):
         required_secrets = (

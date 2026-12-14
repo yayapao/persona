@@ -102,7 +102,7 @@ The table above is for iOS (Mac uses the same code). **Android** uses `PhoneTool
 - **Hub registration** is handled by `PhoneToolsRuntime.kt`: send `register_phone` after connecting. When toggles, foreground/background state, or the persistent service change (permissions are also rechecked on every return to the foreground), recalculate `enabledSpecs()` and resend only if it changed. Send an empty list on disconnect or unpairing. Tools are offered only while the app is in the foreground or the persistent service is enabled; with neither, none are offered.
 - Before execution, check toggles, permissions, foreground state, and online status in order; writes requiring confirmation (calendar and contact changes, and calls) recheck after the user taps Allow. Duplicate delivery of the same `call_id` returns the previous result without executing again.
 
-See `docs/android/android.md` ("App shell and direct page entry," the Integrations & Extensions › This phone item; "Phone data tools: iOS parity (2026-11-02)") and `android/platform/phonetools/README.md` for wiring and details.
+See [android.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android.md#app-shell-and-direct-page-entry) the Integrations & Extensions › This phone item; "Phone data tools: iOS parity (2026-11-02)") and `android/platform/phonetools/README.md` for wiring and details.
 
 ## Tool catalog
 
@@ -353,7 +353,7 @@ if Claude calls again, it asks again.
   has less of its 30 minutes left when its turn comes, and the hub may have stopped waiting already. An approval after that is still carried out on the phone,
   and the agent was told to check before calling again. Claude Code's own limit for a silent MCP call is also 30 minutes; `personad mcp` sends progress
   while the call waits, so the hub's reply is the one the agent gets (#1498, `docs/protocol/protocol.md` "MCP tools").
-- **Android** (#1875, `docs/android/android.md`): the phone takes a confirmation back after 90 seconds and answers that nobody approved or declined it
+- **Android** (#1875, [android.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android.md)): the phone takes a confirmation back after 90 seconds and answers that nobody approved or declined it
   (nothing saved, not a refusal), or that it couldn't be shown (Persona in the background with notifications off). Only Deny returns the decline sentence.
 - **Full autonomy** (#26270): when the owner chose the `autonomous` orchestration policy, the hub adds `"autonomous": true` to the
   `tool_call` of a write its `phoneToolAutonomousEligible` allows. Android (`PhoneToolCatalog.autonomousEligible`) and iOS

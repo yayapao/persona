@@ -18,8 +18,6 @@ SAMPLES = {
         "server/internal/modules/all/node/node.go", "server/go.mod", "sdk/go/ext/ext.go",
         "web/src/core/module-host.ts", "web/src/lib/model-config.ts", "web/src/lib/todo-view-wire.ts",
         "web/src/lib/hub-update.ts", "web/src/lib/session-review-agent.ts",
-        "android/core/hub/src/main/kotlin/A.kt", "android/core/data/src/main/kotlin/A.kt",
-        "android/core/moduleapi/src/main/kotlin/A.kt", "native/app-core/Cargo.toml",
         "apple/Packages/PersonaWire/Sources/PersonaWire/Wire.swift", "apple/Packages/PersonaModuleAPI/Package.swift",
         "apple/Persona/App/Modules.swift", "apple/modules.yml", "schema/core-paths.txt", "schema/module-classification.txt",
         "scripts/hooks/merge-pr.sh", ".github/CODEOWNERS", "server/internal/proto/proto.go",
@@ -37,28 +35,21 @@ SAMPLES = {
         "web/src/lib/todo-details.ts", "web/src/lib/todo-thread.ts", "web/src/lib/todo-stage.ts",
         "web/src/lib/agent-actions.ts", "web/src/lib/node-actions.ts", "web/src/lib/task-board.ts",
         "web/src/lib/taskdir/nested.ts", "web/src/lib/model-config-execution.ts",
-        "android/app/src/main/kotlin/A.kt", "android/feature/agents/src/main/kotlin/A.kt",
-        "android/core/designsystem/src/main/kotlin/A.kt", "android/core/navigation/src/main/kotlin/A.kt",
-        "android/platform/notify/src/main/kotlin/A.kt",
-        "apple/Persona/Views/Chat/ChatView.swift", "apple/Shared/Design/Theme.swift", "apple/Vision/V.swift",
+        "apple/Persona/Views/Chat/ChatView.swift", "apple/Shared/Design/Theme.swift",
         "apple/Packages/PersonaSSH/Sources/A.swift",
-        "harmony/entry/src/main/ets/core/HubModules.ts", "harmony/entry/src/main/ets/widget/pages/PersonaWidgetCard.ets",
     ],
     "module": [
         "server/internal/modules/voice/voice.go", "server/internal/modules/voice/module.json",
-        "web/src/modules/lark/module.ts", "android/module/voice/src/main/kotlin/A.kt", "apple/Modules/Health/H.swift",
+        "web/src/modules/lark/module.ts", "apple/Modules/Health/H.swift",
         "apple/Persona/Views/Mail/MailView.swift", "apple/Persona/Voice/V.swift",
-        "harmony/entry/src/main/ets/platform/device/VoiceAudioBridge.ets",
     ],
-    "other": ["docs/architecture/core-and-modules.md", "README.md", "apple/project.yml", "web/package.json",
-              "android/build.gradle.kts"],
+    "other": ["docs/architecture/core-and-modules.md", "README.md", "apple/project.yml", "web/package.json"],
 }
 # Tests-only changes never count as a core change, whatever the tier.
 TESTS_ONLY = [
     "server/internal/hub/hub_test.go", "server/internal/hub/testdata/x.json", "web/src/core/module-host.test.ts",
-    "android/core/hub/src/androidTest/kotlin/A.kt", "android/core/hub/src/test/kotlin/A.kt",
     "apple/Packages/PersonaWire/Tests/PersonaWireTests/A.swift", "server/internal/modapi/modapi_test.go",
-    "web/src/views/chat/ChatView.test.tsx", "android/app/src/test/kotlin/A.kt", "apple/PersonaTests/ChatTests.swift",
+    "web/src/views/chat/ChatView.test.tsx", "apple/PersonaTests/ChatTests.swift",
 ]
 
 # The web/src/lib modules that only the panel uses: a headless web file may not import them.
@@ -67,7 +58,7 @@ PANEL_ONLY_WEB_IMPORT = re.compile(
 
 # What a tier-core client directory must not contain (non-test files only): a UI framework import or a .tsx file.
 UI_IMPORT = re.compile(
-    r"^\s*import\s+(androidx\.compose\b|SwiftUI|UIKit|AppKit)|\bfrom\s+[\"']react(-dom)?(/[^\"']*)?[\"']"
+    r"^\s*import\s+(SwiftUI|UIKit|AppKit)|\bfrom\s+[\"']react(-dom)?(/[^\"']*)?[\"']"
     r"|\brequire\([\"']react", re.M)
 
 
@@ -78,8 +69,8 @@ class CorePathsTests(unittest.TestCase):
         self.assertTrue(explicit)
 
     def test_bad_lines_are_refused(self):
-        base = ("classified core go server\nclassified panel web web/src\nclassified panel gradle android\n"
-                "classified panel apple apple\nclassified panel harmony harmony/entry/src/main/ets\n")
+        base = ("classified core go server\nclassified panel web web/src\n"
+                "classified panel apple apple\n")
         for bad in ("nonsense x\n", "core\n", "core /abs\n", "headless a/../b\n", "classified core go server\n",
                     "classified middle go server\n"):
             with self.assertRaises(cp.FormatError, msg=bad):
@@ -109,7 +100,7 @@ class CorePathsTests(unittest.TestCase):
                 self.assertEqual(CORE.tier(f), "module", f)
 
     def test_modules_dirs_are_modules(self):
-        mods = [f for f in FILES if f.startswith(("server/internal/modules/", "web/src/modules/", "android/module/"))]
+        mods = [f for f in FILES if f.startswith(("server/internal/modules/", "web/src/modules/"))]
         self.assertTrue(mods)
         for f in mods:
             if f.startswith("server/internal/modules/all/") or f.count("/") < 4 and f.startswith("web/src/modules/"):
@@ -152,7 +143,7 @@ class CorePathsTests(unittest.TestCase):
                     self.assertIsNone(m, f"{f}: imports a panel-only module ({m and m.group(0).strip()}); it cannot be "
                                          f"headless (schema/core-paths.txt line {e.line})")
                 checked += 1
-        self.assertGreater(checked, 500)
+        self.assertGreater(checked, 250)
 
     def test_the_headless_import_rule_catches_the_review_cases(self):
         for text in ('import { toast } from "../ui/atoms";', "import { navigate } from './router';",
@@ -191,17 +182,16 @@ class CorePathsTests(unittest.TestCase):
                          ["server/go.mod", "apple/modules.yml"])
 
     def test_test_only_rule(self):
-        for p in ("a/b_test.go", "x/testdata/f.json", "web/src/a.test.tsx", "android/app/src/test/A.kt",
-                  "android/app/src/debugUnitTest/A.kt", "apple/PersonaUITests/A.swift", "apple/Shared/FooTests.swift"):
+        for p in ("a/b_test.go", "x/testdata/f.json", "web/src/a.test.tsx",
+                  "apple/PersonaUITests/A.swift", "apple/Shared/FooTests.swift"):
             self.assertTrue(cp.is_test_only(p), p)
-        for p in ("server/internal/hub/hub.go", "android/app/src/main/A.kt", "web/src/test-utils.ts"):
+        for p in ("server/internal/hub/hub.go", "web/src/test-utils.ts"):
             self.assertFalse(cp.is_test_only(p), p)
 
     def test_the_core_is_a_minority_of_the_clients(self):
         counts = cp.tier_counts(FILES)
-        for area in ("web", "apple", "harmony"):  # the interface is most of each of these clients
+        for area in ("web", "apple"):  # the interface is most of each of these clients
             self.assertGreater(counts.get(("panel", area), 0), 3 * counts.get(("core", area), 0), area)
-        self.assertGreater(counts.get(("panel", "android"), 0), counts.get(("core", "android"), 0))
         self.assertGreater(counts[("core", "server")], 1000)
 
 

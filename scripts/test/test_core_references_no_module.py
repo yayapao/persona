@@ -25,7 +25,6 @@ ROOTS_FILE = "server/internal/archguard/testdata/module_roots.txt"
 BASELINES = {
     "server": ("server/internal/archguard/testdata/module_imports_baseline.txt", "lines"),
     "web": ("scripts/ci/web_module_boundary_baseline.json", "json"),
-    "android": ("android/module-guard-baseline.txt", "lines"),
     "apple": ("scripts/test/apple_module_refs_baseline.json", "json"),
 }
 GO_IMPORT = re.compile(r'"github\.com/[^"/]+/[^"/]+/server/internal/modules/([^"]+)"')
@@ -134,8 +133,8 @@ class CoreReferencesNoModuleTests(unittest.TestCase):
     def test_scope_is_both_tiers_selected_by_tier(self):
         c = cp.Core()
         for f in ("server/internal/hub/hub.go", "web/src/lib/model-config.ts", "web/src/views/chat/ChatView.tsx",
-                  "web/src/App.tsx", "android/core/hub/src/main/kotlin/A.kt", "android/feature/agents/src/main/kotlin/A.kt",
-                  "android/app/src/main/kotlin/A.kt"):
+                  "web/src/App.tsx",
+                  "apple/Persona/Views/Chat/ChatView.swift"):
             self.assertTrue(in_scope(c, f), f)
         for f in ("server/internal/modules/voice/voice.go", "web/src/modules/lark/page.ts", "android/module/voice/src/A.kt",
                   "docs/a.md"):
@@ -151,7 +150,7 @@ class CoreReferencesNoModuleTests(unittest.TestCase):
                             "web/src/modules/lark/page.ts": bad_web,  # a module may reach its own files
                             "web/src/views/chat/ok.tsx": 'import { x } from "../../lib/model-config";\n'})
         self.assertEqual(sorted(l.split(":")[0] for l in found),
-                         ["android/feature/agents/src/main/kotlin/A.kt", "web/src/lib/model-config.ts", "web/src/views/chat/ChatView.tsx"])
+                         ["web/src/lib/model-config.ts", "web/src/views/chat/ChatView.tsx"])
 
     # The rules themselves, on sample text.
     def test_go_rule(self):
@@ -195,7 +194,7 @@ class CoreReferencesNoModuleTests(unittest.TestCase):
                 (root / rel).parent.mkdir(parents=True, exist_ok=True)
                 (root / rel).write_text("{}\n" if kind == "json" else "# none\n")
             self.assertEqual(baseline_problems(root), [])
-            (root / BASELINES["android"][0]).write_text("# none\n:core:x -> :module:voice\n")
+            (root / BASELINES["server"][0]).write_text("# none\ninternal/hub -> internal/modules/voice\n")
             (root / BASELINES["web"][0]).write_text('{"web/src/a.ts": 1}\n')
             self.assertEqual(len(baseline_problems(root)), 2)
 

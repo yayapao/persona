@@ -108,7 +108,7 @@ catch the callback (`android/…/mail/GoogleSignIn.kt`): the system browser open
 the flow survives process death: the awaited `state` is stored in SharedPreferences, so if the process is killed while the browser is in front, the callback still completes.
 
 - Android can't register arbitrary schemes at runtime: the intent filter's scheme comes from `android.google_oauth_scheme` in the build config `~/.config/persona/config.json`
-  (`scripts/app/android.sh` passes it to gradle; the env var `PERSONA_GOOGLE_OAUTH_SCHEME` also works), never in the repo. When unset it is a placeholder;
+  ([android.sh](https://github.com/nwverse/persona/blob/76c0e8e0ba/scripts/app/android.sh) passes it to gradle; the env var `PERSONA_GOOGLE_OAUTH_SCHEME` also works), never in the repo. When unset it is a placeholder;
   the App uses `PackageManager.queryIntentActivities` to check whether it can catch the `callback_scheme` the hub returns, and if not, explains why
   and falls back to "Gmail + app-specific password" (the hub still supports `auth: password`). A hub without `google.client_id` gets the same form from the start, read from `google/config` like iOS and web.
   On a hub too old to answer `config`, the app still finds out after the tap, from the `start` error containing "not configured" (case-insensitive); app versions before this read only that error.

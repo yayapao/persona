@@ -1,5 +1,5 @@
 #!/bin/bash
-# Archive a Release build (iPhone app with the embedded watch app) and upload it to App Store Connect.
+# Archive a Release build (iPhone app and its extensions) and upload it to App Store Connect.
 #
 #   ./scripts/release/release.sh [build-number]            # archive + check + upload
 #   NO_UPLOAD=1 ./scripts/release/release.sh               # archive + check + export only (build-release/export)
@@ -55,9 +55,6 @@ fi
 
 mkdir -p "$OUT"
 cd apple
-# The whole project, whatever the shell exported: the switch that leaves the watch app and the share extension out is for
-# sim.sh's development builds only (apple/lean-dev-build.yml).
-unset PERSONA_LEAN_DEV_BUILD
 xcodegen generate -q
 cd ..
 

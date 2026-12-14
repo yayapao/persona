@@ -21,7 +21,7 @@ Before you change a file, read these, and the sections of them your change touch
 7. `.github/pull_request_template.md`: the PR text you will fill in.
 
 Then read the code around the change, and the platform doc it names (`docs/web/web.md`, `docs/apple/ios.md`,
-`docs/android/android-design.md`).
+[android-design.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android-design.md)).
 
 ## Scope
 

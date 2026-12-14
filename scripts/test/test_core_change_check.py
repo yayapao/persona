@@ -65,7 +65,7 @@ class RuleTests(unittest.TestCase):
         self.assertIn("tier core", message)
         self.assertIn("web/src/lib/model-config.ts", message)
         self.assertNotIn("ChatView.tsx", message)
-        for headless in ("android/core/hub/src/main/kotlin/A.kt", "apple/Packages/PersonaWire/Sources/A.swift", "native/app-core/src/lib.rs"):
+        for headless in ("apple/Packages/PersonaWire/Sources/A.swift", "native/app-core/src/lib.rs"):
             self.assertTrue(self.ok([headless])[0], headless)
 
     def test_lists_the_first_twenty(self):

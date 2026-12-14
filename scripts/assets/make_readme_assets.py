@@ -118,11 +118,7 @@ def banner(theme, lang="en"):
 # (file name, kind, product); the README puts each kind on its own line.
 BADGES = [
     ("iphone", "client", "iPhone"),
-    ("ipad", "client", "iPad"),
     ("web", "client", "Web"),
-    ("android", "client", "Android"),
-    ("apple-watch", "client", "Apple Watch"),
-    ("vision-pro", "client", "Vision Pro"),
     ("mac", "client", "Mac"),
     ("carplay", "client", "CarPlay voice"),
     ("claude-code", "agent", "Claude Code"),

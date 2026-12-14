@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   ios-testflight-release:
-    name: Archive, sign and upload iPhone/Watch to TestFlight
+    name: Archive, sign and upload iPhone to TestFlight
     runs-on: xcode-27
     timeout-minutes: 360
     environment: persona-release
@@ -91,8 +91,6 @@ jobs:
           PERSONA_APPLE_TEAM_ID: ${{ secrets.PERSONA_APPLE_TEAM_ID }}
           PERSONA_APP_BUNDLE_ID: ${{ secrets.PERSONA_APP_BUNDLE_ID }}
           PERSONA_APP_GROUP: ${{ secrets.PERSONA_APP_GROUP }}
-          PERSONA_WATCH_WIDGET_BUNDLE_ID: ${{ secrets.PERSONA_WATCH_WIDGET_BUNDLE_ID }}
-          PERSONA_WATCH_APP_GROUP: ${{ secrets.PERSONA_WATCH_APP_GROUP }}
           PERSONA_TESTFLIGHT_FEEDBACK_EMAIL: ${{ secrets.PERSONA_TESTFLIGHT_FEEDBACK_EMAIL }}
           PERSONA_TESTFLIGHT_EXTERNAL_JSON: ${{ secrets.PERSONA_TESTFLIGHT_EXTERNAL_JSON }}
           # The push relay the App registers with (app.push_relay): without it the build ships an empty
@@ -156,7 +154,6 @@ jobs:
           set -euo pipefail
           # The six profile secrets can predate the current Distribution certificate: the first
           # independent run archived successfully but export failed for "Persona Share App Store"
-          # and "Persona Watch Widgets App Store" because those profiles did not include the
           # installed Apple Distribution identity. Rebuild every store profile through the ASC
           # API with the team's current distribution certificate (scripts/release/asc_signing.py,
           # the documented idempotent path), install the fresh profiles, and remove the
@@ -200,8 +197,8 @@ jobs:
               has = any(hashlib.sha1(c).hexdigest().upper() == wanted for c in certs)
               name = pl.get("Name", mp.name)
               print(f"profile {name!r}: {len(certs)} cert(s), matches installed cert={has}")
-              if name in ("Persona App Store", "Persona Watch App Store",
-                          "Persona Watch Widgets App Store", "Persona Live Activity App Store",
+              if name in ("Persona App Store",
+                          "Persona Live Activity App Store",
                           "Persona Notify App Store", "Persona Share App Store"):
                   checked += 1
                   if not has:
@@ -252,7 +249,7 @@ jobs:
             echo "iOS marketing version stamped: $VERSION"
           fi
 
-      - name: Archive, export and upload the formal iPhone/Watch build to TestFlight
+      - name: Archive, export and upload the formal iPhone build to TestFlight
         env:
           RUSTUP_TOOLCHAIN: '1.98.0'
           NO_PUBLISH: '1'

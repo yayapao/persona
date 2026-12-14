@@ -23,8 +23,6 @@ def _sample_item(item_id="sample-item", **overrides):
             "server": {"status": "shipped", "note": "Endpoint shipped on hub."},
             "web": {"status": "shipped", "note": "Web UI shipped."},
             "ios": {"status": "gap", "note": "Not implemented on iOS."},
-            "android": {"status": "gap", "note": "Not implemented on Android."},
-            "harmony": {"status": "gap", "note": "Not implemented on Harmony."},
         },
         "exit_bar": "All mobile clients implement and test the sample endpoint.",
         "evidence": {

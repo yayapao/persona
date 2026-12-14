@@ -10,7 +10,7 @@ design-principles self-check does not apply.
 - "14 days" is `git log --since=2026-11-06T00:00:00Z` on 287db61638, counted by exact path. History starts on
   2026-10-24, so the window covers most of it, repository-wide sweeps included. Those commit counts are not re-taken.
 - Open-PR facts are as of 81361c1dd1, against the 287 PRs open on 2026-11-22 (155 on 2026-11-20); the
-  `docs/android/android.md` count in A1 and A2 is from the 288 open later that day. File:line references and file and
+  [android.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android.md) count in A1 and A2 is from the 288 open later that day. File:line references and file and
   line counts were found again by name at 13c0e93f6f: since 81361c1dd1, #12859 moved the snapshot and turn-settled
   lines in `assistant/service.go` and #12878 moved W1's literal in `scripts/test/test_check_fast_inputs.py`. A landed
   step's Change cites the code it moved where it was before the move; its Landed note says where it went. GitHub lists
@@ -332,8 +332,8 @@ repository and the facade; and the client steps wait for the client domain guard
 | S9 | The stateful module | Very high: every open server Inbox PR, and 124 test files rewritten. Rollback: before later PRs add files to the package | not planned; only if every D3 gate passes |
 | W1 | Web feature folder, starting with the section bar | None: the moved files and the edited lines have no open PR; `web/src/startup-preload.ts` (16 open PRs) and the startup namespaces (26) are untouched | after the client domain guard (section 3.3; D8a, Windows) |
 | W2 | Non-Inbox helpers leave `lib/inbox.ts` | Low: its open PRs miss the moved ranges | landed (#11538) |
-| A1 | Android module-edge ratchet | Low: a new test file, and a note in `docs/android/android.md`, which 11 open PRs touch, none in its "Modules and code" section | now (D10a) |
-| A2 | `:core:inbox` with the pure reply and hand-off types | Low: no open PR on the moved types' file (#10396, a draft, touches only `InboxTopBar.kt` and strings in the feature), but it is hot; none of the 11 open PRs on `docs/android/android.md` edits its module table | after A1 and the client domain guard (section 3.3; Windows), landed fast |
+| A1 | Android module-edge ratchet | Low: a new test file, and a note in [android.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android.md), which 11 open PRs touch, none in its "Modules and code" section | now (D10a) |
+| A2 | `:core:inbox` with the pure reply and hand-off types | Low: no open PR on the moved types' file (#10396, a draft, touches only `InboxTopBar.kt` and strings in the feature), but it is hot; none of the 11 open PRs on [android.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android.md) edits its module table | after A1 and the client domain guard (section 3.3; Windows), landed fast |
 | A3 | The page-facing repository into `:core:inbox`; core:data off feature:inbox | Medium: `RealInboxRepository.kt` (#12645), the feature's `InboxRepository.kt` and the app's `InboxModule.kt` (#11918, #12509) are hot (32, 27, 21 commits); about 70 test files implement the repository, one of them (`InboxShowcaseShotsTest.kt`) in #9823 and its repairs #11168 and #11179 | after A2, when `RealInboxRepository.kt` and `InboxModule.kt` pass X6 |
 | A4 | The bar's rules into `:core:inbox:domain`, on `:core:domainkit` | Low: `InboxBar.kt` in :core:domain has no open PR, and of its callers only `InboxScreen.kt` has one (#12896); `android/settings.gradle.kts` has none | after A2, the client domain guard and #13024 (an unused result is a compile error in every Android module), while `InboxBar.kt` has no open PR (section 3.3; Windows) |
 | I1 | The PersonaInbox package, on PersonaDomainKit | Low: `apple/Shared/InboxModels.swift` (#4512, #7495) and `InboxView.swift` (#4512, #7495, #11282) are not edited, the latter behind an app-side facade; `InboxBar.swift` has no open PR; `apple/project.yml` (2 open PRs) only gains entries, and `scripts/ci/apple.sh` (2 open drafts, #12316 and #1756) two lines | after the client domain guard (section 3.3; D10b, Windows) |
@@ -576,12 +576,12 @@ Every part waits for D3's gates, in this order.
   `InboxFacadeTest` that counts imports and fully qualified references. core:data main files using
   `persona.feature.inbox` stay a subset of today's 7, and other features may use it only from `ChatLinkHost.kt`,
   `ChatLinks.kt` (fully qualified `LarkNativeLink`, 230-232) and `MeetingHandoff.kt`. A note in
-  `docs/android/android.md` ("Modules and code").
+  [android.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android.md#modules-and-code).
 - **Done when:** the scan passes in the app's unit tests (`--max-workers=4`); a planted import fails with the hint.
 
 ### A2. :core:inbox with the pure reply and hand-off types
 - **Change:** the module, created with real contents (D10a): its settings include, the core:data dependency on it, its
-  row in the module table of `docs/android/android.md`, and its build file (section 3.3). ReplyTarget (sealed: Inbox,
+  row in the module table of [android.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android.md), and its build file (section 3.3). ReplyTarget (sealed: Inbox,
   Lark), ReplyRequest, ReplyDraft, ReplyDelivery, InboxHandOffRequest, SuggestionRequest, SuggestionAction,
   SuggestionOutcome, InboxDoneCursor and InboxDoneDay leave the feature's `InboxRepository.kt` for
   persona.core.inbox.store. It stays a pure move: the persisted outbox types remain `@Serializable` records, unchanged,
@@ -627,7 +627,7 @@ Every part waits for D3's gates, in this order.
   and property in .adapt, internal ones included, therefore returns nothing, a domain value (a parse's outcome), a
   core:contracts wire type or a store record, never a String, a number, a Boolean, a Pair or Triple, a collection of
   them or a type the package declares; a helper that produces a word is `private` to its file. The bar's tests replay
-  `spec/fixtures/inbox` bar*.json through the domain's public API. `docs/android/android.md` gets the two modules' rows
+  `spec/fixtures/inbox` bar*.json through the domain's public API. [android.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android.md) gets the two modules' rows
   and a pointer to the domain rules.
 - **Done when:** the client domain guard covers both new modules with no finding, and its adapter-result rule fails on
   a planted `internal` .adapt function that returns a String and that the facade calls, and passes once that helper is
@@ -669,7 +669,7 @@ Every part waits for D3's gates, in this order.
   `InboxBarLanding` stay in the app. The Rows unit cases move to `swift test`; the `bar*.json` replay goes through
   `InboxProjection`, so it stays in PersonaTests. The packages declare `.macOS(.v15)`. PersonaInbox is linked into
   Persona and PersonaVision (the Vision link goes if PersonaVision is retired) and joins the ALWAYS list in
-  `scripts/test/test_apple_dev_build.py`; `docs/operations/testing.md` gets its line, and `docs/apple/ios.md` a pointer
+  [test_apple_dev_build.py](https://github.com/nwverse/persona/blob/76c0e8e0ba/scripts/test/test_apple_dev_build.py); `docs/operations/testing.md` gets its line, and `docs/apple/ios.md` a pointer
   to the domain rules. The PR names the next candidates for the package.
 - **Done when:** PersonaInboxDomain depends on PersonaDomainKit alone; `swift test --disable-testable-imports` passes
   in the new packages through their `scripts/ci/apple.sh` lines, and `swift test` in PersonaWire, without a simulator;

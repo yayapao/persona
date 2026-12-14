@@ -40,7 +40,6 @@ The hub and the relay are both in the public repository (`server/internal/hub`, 
 | A NAS (Synology, QNAP, etc.) | The NAS's Docker | The hub installs, but no work can happen on the NAS, so you must add another computer. The install package currently needs a GitHub login to download; suited to people who know Docker, see [docker.md](docker.md) |
 | Only a phone, just want a look | Nothing to install | Use the App's demo mode: on the pairing screen tap **No Hub? Try the Demo**. All data is made up and nothing connects to any server |
 | A work computer (can't install software) | A Linux at home, a NAS or a cloud server | The hub installs and the phone connects; the main chat still needs a computer that can run Claude Code |
-| A Windows computer | Can't be the hub | Can only be "your computer", and currently has to be built yourself |
 
 If you have an always-on computer, put the hub on it. A laptop works as the hub too, but when the lid is closed and it sleeps, your phone can't connect.
 
@@ -48,11 +47,9 @@ If you have an always-on computer, put the hub on it. A laptop works as the hub 
 
 | Device | How to install |
 | --- | --- |
-| iPhone (iOS 18.6 or later) | [TestFlight public beta](https://testflight.apple.com/join/vsjfy3hE): install TestFlight from the App Store first, then tap this link. The App is called Persona Side |
-| Apple Watch | Installs along with the iPhone version |
+| iPhone 14 Pro (iOS 18.6 or later) | [TestFlight public beta](https://testflight.apple.com/join/vsjfy3hE): install TestFlight from the App Store first, then tap this link. The App is called Persona Side |
 | Web | Nothing to install: once the hub is set up, open the hub's address in a browser (explained below). On a computer you can also install it as an app ([web.md](../web/web.md), "On computers") |
-| Android | No public package yet; build it yourself ([android.md](../android/android.md)) |
-| Desktop app | Electron around the hub-hosted web UI ([desktop.md](../desktop/desktop.md)); no local node is required just to chat or use Agents on another computer. A computer whose Agents Persona should reach also needs the separately installed Persona Link ("Connect a computer" below) |
+| Apple silicon Mac | Electron around the hub-hosted web UI ([desktop.md](../desktop/desktop.md)); no local node is required just to chat or use Agents on another computer. A computer whose Agents Persona should reach also needs the separately installed Persona Link ("Connect a computer" below) |
 
 ## Install the hub: paste one command
 
