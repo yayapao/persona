@@ -1,11 +1,4 @@
-//! The core's entry points (docs/plans/plan-rust-core.md, "The boundary: a few entry points and bytes"): C functions
-//! that Swift calls directly (`include/persona_core.h`) and JNI functions that Kotlin declares as `external fun`
-//! (`jni`). Both carry bincode-encoded wire types. A panic never crosses the boundary: each entry point catches it and
-//! returns its failure value.
-
-#[cfg(not(feature = "release-android"))]
-mod answer_shadow;
-mod jni;
+//! The core's C entry points for Swift carry bincode-encoded wire types.
 
 use std::collections::HashMap;
 use std::ffi::c_void;

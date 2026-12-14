@@ -38,7 +38,6 @@ else
 fi
 
 mac=false
-win=false
 mac_link=false
 # electron-builder and the updater compare versions as semver; a tag that is not one cannot be a desktop version.
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]; then
@@ -56,13 +55,6 @@ else
   else
     say "macOS desktop packages skipped: Environment secrets not configured: $missing."
   fi
-  missing="$(missing_for PERSONA_DESKTOP_APP_ID WIN_CSC_LINK WIN_CSC_KEY_PASSWORD)"
-  if [[ -z "$missing" ]]; then
-    win=true
-    say "Windows desktop package: building signed, version $version."
-  else
-    say "Windows desktop package skipped: Environment secrets not configured: $missing."
-  fi
   missing="$(missing_for PERSONA_LINK_BUNDLE_ID MAC_CSC_LINK MAC_CSC_KEY_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER SPARKLE_EDDSA_PRIVATE_KEY SPARKLE_PUBLIC_ED_KEY)"
   if [[ -z "$missing" ]]; then
     mac_link=true
@@ -73,6 +65,5 @@ else
 fi
 out version "$version"
 out mac "$mac"
-out win "$win"
 out darwin_cli "$darwin_cli"
 out mac_link "$mac_link"

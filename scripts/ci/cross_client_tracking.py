@@ -21,8 +21,6 @@ PLATFORMS = (
     ("server", "Server"),
     ("web", "Web"),
     ("ios", "iOS"),
-    ("android", "Android"),
-    ("harmony", "Harmony"),
 )
 PLATFORM_KEYS = tuple(key for key, _ in PLATFORMS)
 

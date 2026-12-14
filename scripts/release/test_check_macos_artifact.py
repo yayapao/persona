@@ -22,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import check_macos_artifact as cma  # noqa: E402
 
-UNIVERSAL_15 = [("x86_64", "15.0"), ("arm64", "15.0")]
+ARM64_15 = [("arm64", "15.0")]
 
 
 def vtool_output(path, slices):
@@ -76,9 +76,20 @@ class FakeTools:
 class BuildVersions(unittest.TestCase):
     def test_vtool_reports_each_slice_and_does_not_confuse_the_sdk_with_the_minimum(self):
         path = "/fixture/Persona"
-        fake = FakeTools({"Persona": UNIVERSAL_15})
-        self.assertEqual(cma.build_versions(path, fake), UNIVERSAL_15)
+        fake = FakeTools({"Persona": ARM64_15})
+        self.assertEqual(cma.build_versions(path, fake), ARM64_15)
         self.assertEqual(fake.calls, [["vtool", "-show-build", path]])
+
+    def test_thin_executable_with_no_vtool_architecture_header(self):
+        path = "/fixture/Persona"
+
+        def run(command, **kwargs):
+            if command[:2] == ["vtool", "-show-build"]:
+                return subprocess.CompletedProcess(command, 0, vtool_output(path, [("", "15.0")]), "")
+            self.assertEqual(command, ["lipo", "-archs", path])
+            return subprocess.CompletedProcess(command, 0, "arm64\n", "")
+
+        self.assertEqual(cma.build_versions(path, run), ARM64_15)
 
     def test_missing_or_failed_build_metadata_is_not_a_pass(self):
         path = "/fixture/Persona"
@@ -140,28 +151,28 @@ class AppFixture(unittest.TestCase):
 
 
 class CheckApp(AppFixture):
-    def test_universal_15_app_without_an_extension_passes(self):
+    def test_arm64_15_app_without_an_extension_passes(self):
         self.bundle(self.app, "Persona")
-        fake = FakeTools({"Persona": UNIVERSAL_15})
+        fake = FakeTools({"Persona": ARM64_15})
         self.assertEqual(cma.check_app(str(self.app), fake), [])
         self.assertEqual(len(fake.calls), 1)  # No .appex is required by the current Electron app.
 
     def test_a_notification_extension_gets_the_same_checks_when_present(self):
         self.bundle(self.app, "Persona")
         extension = self.extension()
-        fake = FakeTools({"Persona": UNIVERSAL_15, "PersonaNotify": UNIVERSAL_15})
+        fake = FakeTools({"Persona": ARM64_15, "PersonaNotify": ARM64_15})
         self.assertEqual(cma.check_app(str(self.app), fake), [])
         self.assertEqual(len(fake.calls), 2)
-        fake = FakeTools({"Persona": UNIVERSAL_15, "PersonaNotify": [("arm64", "15.0")]})
+        fake = FakeTools({"Persona": ARM64_15, "PersonaNotify": [("x86_64", "15.0")]})
         failures = cma.check_app(str(self.app), fake)
         self.assertTrue(any("PersonaNotify.appex" in failure and "x86_64" in failure for failure in failures), failures)
-        fake = FakeTools({"Persona": UNIVERSAL_15,
+        fake = FakeTools({"Persona": ARM64_15,
                           "PersonaNotify": [("x86_64", "15.0"), ("arm64", "26.0")]})
         failures = cma.check_app(str(self.app), fake)
         self.assertTrue(any("PersonaNotify.appex" in failure and "26.0" in failure and "15.0" in failure
                             for failure in failures), failures)
         self.bundle(extension, "PersonaNotify", "26.0")
-        fake = FakeTools({"Persona": UNIVERSAL_15, "PersonaNotify": UNIVERSAL_15})
+        fake = FakeTools({"Persona": ARM64_15, "PersonaNotify": ARM64_15})
         failures = cma.check_app(str(self.app), fake)
         self.assertTrue(any("PersonaNotify.appex" in failure and "LSMinimumSystemVersion" in failure
                             for failure in failures), failures)
@@ -170,14 +181,14 @@ class CheckApp(AppFixture):
         for minimum in (None, "14.0", "15.1", "26.0"):
             with self.subTest(minimum=minimum):
                 self.bundle(self.app, "Persona", minimum)
-                failures = cma.check_app(str(self.app), FakeTools({"Persona": UNIVERSAL_15}))
+                failures = cma.check_app(str(self.app), FakeTools({"Persona": ARM64_15}))
                 self.assertTrue(any("LSMinimumSystemVersion" in failure and "15.0" in failure
                                     for failure in failures), failures)
 
     def test_both_real_architectures_are_required(self):
         self.bundle(self.app, "Persona")
         for slices, missing in (
-            ([("arm64", "15.0")], "x86_64"),
+            ([("x86_64", "15.0"), ("arm64", "15.0")], "unexpected architecture x86_64"),
             ([("x86_64", "15.0")], "arm64"),
             ([("x86_64", "15.0"), ("arm64e", "15.0")], "arm64"),
         ):
@@ -188,8 +199,8 @@ class CheckApp(AppFixture):
     def test_every_slice_has_a_15_minimum(self):
         self.bundle(self.app, "Persona")
         for slices, actual_minimum in (
-            ([("x86_64", "14.0"), ("arm64", "15.0")], "14.0"),
-            ([("x86_64", "15.0"), ("arm64", "26.0")], "26.0"),
+            ([("arm64", "14.0")], "14.0"),
+            ([("arm64", "26.0")], "26.0"),
         ):
             with self.subTest(slices=slices):
                 failures = cma.check_app(str(self.app), FakeTools({"Persona": slices}))
@@ -208,22 +219,22 @@ class CheckApp(AppFixture):
             "dist/main.js": b"console.log('ready');\n",
         })
         self.bundle(self.app, "Persona", asar_bytes=valid, asar_integrity=True)
-        self.assertEqual(cma.check_app(str(self.app), FakeTools({"Persona": UNIVERSAL_15})), [])
+        self.assertEqual(cma.check_app(str(self.app), FakeTools({"Persona": ARM64_15})), [])
 
         empty = self.build_asar({})
         self.bundle(self.app, "Persona", asar_bytes=empty, asar_integrity=True)
-        failures = cma.check_app(str(self.app), FakeTools({"Persona": UNIVERSAL_15}))
+        failures = cma.check_app(str(self.app), FakeTools({"Persona": ARM64_15}))
         self.assertTrue(any("empty" in f.lower() for f in failures), failures)
 
         missing_main = self.build_asar({
             "package.json": b'{"name":"persona-desktop","main":"dist/main.js"}',
         })
         self.bundle(self.app, "Persona", asar_bytes=missing_main, asar_integrity=True)
-        failures = cma.check_app(str(self.app), FakeTools({"Persona": UNIVERSAL_15}))
+        failures = cma.check_app(str(self.app), FakeTools({"Persona": ARM64_15}))
         self.assertTrue(any("dist/main.js" in f for f in failures), failures)
 
         (self.app / "Contents/Resources/app.asar").unlink()
-        failures = cma.check_app(str(self.app), FakeTools({"Persona": UNIVERSAL_15}))
+        failures = cma.check_app(str(self.app), FakeTools({"Persona": ARM64_15}))
         self.assertTrue(any("missing Contents/Resources/app.asar" in f for f in failures), failures)
 
     def test_asar_rejects_out_of_bounds_main_boolean_sizes_and_verifies_unpacked_main(self):
@@ -240,7 +251,7 @@ class CheckApp(AppFixture):
             "dist": {"files": {"main.js": {"size": 32, "offset": str(len(pkg_bytes))}}},
         }, pkg_bytes)
         self.bundle(self.app, "Persona", asar_bytes=truncated, asar_integrity=True)
-        failures = cma.check_app(str(self.app), FakeTools({"Persona": UNIVERSAL_15}))
+        failures = cma.check_app(str(self.app), FakeTools({"Persona": ARM64_15}))
         self.assertTrue(any("dist/main.js" in f for f in failures), failures)
 
         bool_size = raw_asar({
@@ -248,7 +259,7 @@ class CheckApp(AppFixture):
             "dist": {"files": {"main.js": {"size": True, "offset": "0"}}},
         }, pkg_bytes)
         self.bundle(self.app, "Persona", asar_bytes=bool_size, asar_integrity=True)
-        failures = cma.check_app(str(self.app), FakeTools({"Persona": UNIVERSAL_15}))
+        failures = cma.check_app(str(self.app), FakeTools({"Persona": ARM64_15}))
         self.assertTrue(any("dist/main.js" in f for f in failures), failures)
 
         main_bytes = b"console.log('unpacked');\n"
@@ -257,13 +268,13 @@ class CheckApp(AppFixture):
             "dist": {"files": {"main.js": {"size": len(main_bytes), "unpacked": True}}},
         }, pkg_bytes)
         self.bundle(self.app, "Persona", asar_bytes=unpacked_asar, asar_integrity=True)
-        failures = cma.check_app(str(self.app), FakeTools({"Persona": UNIVERSAL_15}))
+        failures = cma.check_app(str(self.app), FakeTools({"Persona": ARM64_15}))
         self.assertTrue(any("dist/main.js" in f for f in failures), failures)
 
         unpacked_main = self.app / "Contents/Resources/app.asar.unpacked/dist/main.js"
         unpacked_main.parent.mkdir(parents=True, exist_ok=True)
         unpacked_main.write_bytes(main_bytes)
-        self.assertEqual(cma.check_app(str(self.app), FakeTools({"Persona": UNIVERSAL_15})), [])
+        self.assertEqual(cma.check_app(str(self.app), FakeTools({"Persona": ARM64_15})), [])
 
     def test_asar_rejects_absolute_and_backslash_main_paths(self):
         for bad_main in ("/dist/main.js", "dist\\main.js"):
@@ -273,14 +284,14 @@ class CheckApp(AppFixture):
                     "dist/main.js": b"console.log('ready');\n",
                 })
                 self.bundle(self.app, "Persona", asar_bytes=asar, asar_integrity=True)
-                failures = cma.check_app(str(self.app), FakeTools({"Persona": UNIVERSAL_15}))
+                failures = cma.check_app(str(self.app), FakeTools({"Persona": ARM64_15}))
                 self.assertTrue(failures, f"expected failure for {bad_main!r}")
 
     def test_bundle_rejects_non_dict_info_plist_and_traversing_executable(self):
         self.bundle(self.app, "Persona")
         (self.app / "Contents/Info.plist").write_bytes(plistlib.dumps(["not", "a", "dict"]))
         with self.assertRaises(cma.CheckError):
-            cma.check_app(str(self.app), FakeTools({"Persona": UNIVERSAL_15}))
+            cma.check_app(str(self.app), FakeTools({"Persona": ARM64_15}))
 
         outside = self.app / "Contents/outside"
         outside.write_bytes(b"synthetic binary")
@@ -289,7 +300,7 @@ class CheckApp(AppFixture):
             "LSMinimumSystemVersion": "15.0",
         }))
         with self.assertRaises(cma.CheckError):
-            cma.check_app(str(self.app), FakeTools({"outside": UNIVERSAL_15}))
+            cma.check_app(str(self.app), FakeTools({"outside": ARM64_15}))
 
 
 class CheckDMG(AppFixture):
@@ -317,7 +328,7 @@ class Main(AppFixture):
         self.bundle(self.app, "Persona")
         image = self.root / "Persona.dmg"
         image.write_bytes(b"synthetic image; hdiutil is injected")
-        fake = FakeTools({"Persona": UNIVERSAL_15})
+        fake = FakeTools({"Persona": ARM64_15})
         output = io.StringIO()
         with patch.object(cma.subprocess, "run", fake), contextlib.redirect_stdout(output):
             code = cma.main(["check_macos_artifact.py", str(self.app), str(image)])

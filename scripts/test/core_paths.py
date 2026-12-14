@@ -95,9 +95,6 @@ class Core:
         self.root = root
         self.classified, self.explicit = parse((root / "schema" / "core-paths.txt").read_text(encoding="utf-8"))
         _, self.rules = mc.parse((root / "schema" / "module-classification.txt").read_text(encoding="utf-8"))
-        self.projects = sorted(
-            mc.gradle_projects((root / "android" / "settings.gradle.kts").read_text(encoding="utf-8")),
-            key=lambda p: -len(p))
         self._class = lru_cache(maxsize=None)(self._class_of_dir)
 
     def _class_of_dir(self, kind, d):
@@ -115,7 +112,7 @@ class Core:
 
     def classification(self, path):
         """"core", a module id, or None for a file the classification does not cover."""
-        for kind in ("go", "web", "harmony"):
+        for kind in ("go", "web"):
             if self._under(kind, path):
                 d = path.rsplit("/", 1)[0] if "/" in path else ""
                 while d:
@@ -124,12 +121,6 @@ class Core:
                         return c
                     d = d.rsplit("/", 1)[0] if "/" in d else ""
                 return mc.CORE  # a file no classified directory sits above: server/go.mod, migrations
-        if self._under("gradle", path):
-            for p in self.projects:
-                d = "android/" + p.strip(":").replace(":", "/")
-                if path.startswith(d + "/"):
-                    return self._class("gradle", p)
-            return None
         if self._under("apple", path):
             d = path.rsplit("/", 1)[0]
             while "/" in d:

@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 EXPECTED_MINIMUM = "15.0"
-EXPECTED_ARCHITECTURES = ("x86_64", "arm64")
+EXPECTED_ARCHITECTURES = ("arm64",)
 
 
 class CheckError(Exception):
@@ -52,6 +52,11 @@ def build_versions(path, run=None):
             versions.append((architecture, stripped.split(None, 1)[1]))
     if not versions:
         raise CheckError(f"vtool reported no macOS build versions for {path}")
+    if any(not architecture for architecture, _ in versions):
+        architectures = run_tool(["lipo", "-archs", str(path)], run, 30).split()
+        if len(architectures) != 1 or any(architecture for architecture, _ in versions):
+            raise CheckError(f"cannot match build versions to Mach-O slices for {path}")
+        versions = [(architectures[0], minimum) for _, minimum in versions]
     return versions
 
 
@@ -195,10 +200,12 @@ def check_bundle(bundle, run):
 
     failures.extend(check_asar(bundle, info))
     versions = build_versions(binary, run)
+    for architecture in {actual for actual, _ in versions} - set(EXPECTED_ARCHITECTURES):
+        failures.append(f"{name}: unexpected architecture {architecture}; expected arm64")
     for architecture in EXPECTED_ARCHITECTURES:
         slices = [minimum for actual, minimum in versions if actual == architecture]
         if not slices:
-            failures.append(f"{name}: missing {architecture}; expected x86_64 and arm64")
+            failures.append(f"{name}: missing {architecture}; expected arm64")
         for actual_minimum in slices:
             if actual_minimum != EXPECTED_MINIMUM:
                 failures.append(
@@ -233,7 +240,7 @@ def main(argv=None):
             for failure in failures:
                 print(f"FAIL {failure}", file=sys.stderr)
             return 1
-        print(f"PASS {argv[1]}: macOS 15.0, universal x86_64 + arm64")
+        print(f"PASS {argv[1]}: macOS 15.0, arm64")
         if len(argv) == 3:
             check_dmg(argv[2])
             print(f"PASS {argv[2]}: DMG checksum is valid")

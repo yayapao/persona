@@ -150,11 +150,11 @@ Each block lists: Severity, Platform, Location, Violates, Problem, Evidence, Fix
 
 #### HIG-008 Icon-only send, reply and interrupt buttons have no accessibility label
 - **Severity**: P1. **Platform**: iOS, watchOS.
-- **Location**: `apple/Persona/Views/Agents/PersonalAgentSessionView.swift:78`, `apple/Persona/Views/Interactions/InteractionViews.swift:1137`, `apple/Persona/Views/Mail/MailViews.swift:189`, `apple/PersonaWatch/PersonaWatchApp.swift:856`.
+- **Location**: `apple/Persona/Views/Agents/PersonalAgentSessionView.swift:78`, `apple/Persona/Views/Interactions/InteractionViews.swift:1137`, `apple/Persona/Views/Mail/MailViews.swift:189`, [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift).
 - **Violates**: [VoiceOver][vo]: alternative labels for all key interface elements; [Accessibility][a11y]: Voice Control and Switch Control need labeled elements.
 - **Problem**: Buttons with only a symbol. VoiceOver reads names like "Up circle fill" or "Stop fill". The main composer is correct, so these are inconsistent with it. Severity differs by site: Mail reply is a frequent action; the personal-agent send is a secondary composer; the terminal send and the watch Interrupt are rarer. Interrupting is recoverable, so no confirmation is needed.
 - **Evidence**: `ThemedIcon(Theme.Icon.submit).font(Theme.Font.title)` in a `Button` with no label.
-- **Fix**: add localized labels ("Send", "Send to terminal", "Reply", "Interrupt") or use `Label(...).labelStyle(.iconOnly)` as `apple/PersonaWatch/WatchRecordingView.swift:48` does. Consider an icon button helper that requires a title.
+- **Fix**: add localized labels ("Send", "Send to terminal", "Reply", "Interrupt") or use `Label(...).labelStyle(.iconOnly)` as [WatchRecordingView.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/WatchRecordingView.swift) does. Consider an icon button helper that requires a title.
 
 #### HIG-009 New replies and Needs You requests are not announced to VoiceOver
 - **Severity**: P1. **Platform**: iOS.
@@ -174,7 +174,7 @@ Each block lists: Severity, Platform, Location, Violates, Problem, Evidence, Fix
 
 #### HIG-011 Watch Running list shows agent state only as an 8 pt colored dot
 - **Severity**: P1. **Platform**: watchOS.
-- **Location**: `apple/PersonaWatch/PersonaWatchApp.swift:474`, `apple/PersonaWatch/PersonaWatchApp.swift:471`.
+- **Location**: [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift), [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift).
 - **Violates**: [Accessibility][a11y]: convey information with more than color alone; [VoiceOver][vo]: labels for custom elements.
 - **Problem**: each row marks needs-you, working or done with a colored circle only. The state words appear only inside the detail page. Color-blind and VoiceOver users cannot tell which agent waits on them without opening each row. The detail header (line 793) is fine.
 - **Evidence**: `Circle().fill(s.stateTone.dot).frame(width: 8, height: 8)`.
@@ -182,7 +182,7 @@ Each block lists: Severity, Platform, Location, Violates, Problem, Evidence, Fix
 
 #### HIG-012 Watch answer and screen-option buttons truncate to one line
 - **Severity**: P1. **Platform**: watchOS.
-- **Location**: `apple/PersonaWatch/PersonaWatchApp.swift:638`, `apple/PersonaWatch/PersonaWatchApp.swift:684`, `apple/PersonaWatch/PersonaWatchApp.swift:701`, `apple/PersonaWatch/PersonaWatchApp.swift:708` (P2 polish: `apple/PersonaWatch/PersonaWatchApp.swift:661`, `apple/PersonaWatch/PersonaWatchApp.swift:721`).
+- **Location**: [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift), [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift), [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift), [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift) (P2 polish: [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift), [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift)).
 - **Violates**: [Typography][typo]: minimize truncation, show as much useful text at the largest accessibility size, stack at large sizes.
 - **Problem**: the options are the content the user chooses between, taken from a terminal screen; they are `lineLimit(1)` with `minimumScaleFactor(0.8)`, and several use caption2. Options with a shared prefix become identical once clipped, and the user approves agent actions on that basis.
 - **Evidence**: `Text("\(opt.key). \(opt.label)").lineLimit(1).minimumScaleFactor(0.8)`.
@@ -290,9 +290,9 @@ Each block lists: Severity, Platform, Location, Violates, Problem, Evidence, Fix
 - **Severity**: P2. **Platform**: visionOS.
 - **Location**: `apple/Shared/Design/Theme.swift:507`, `apple/Persona/DesignSystem/TextSize.swift:116`, `apple/Persona/DesignSystem/ComposerButtons.swift:75`, `apple/Persona/DesignSystem/ViewerChrome.swift:14`, `apple/Persona/DesignSystem/Styling.swift:170`.
 - **Violates**: [Buttons][btn]: visionOS hit region at least 60x60 pt.
-- **Problem**: `tapTarget` is a constant 44 with no visionOS branch and `apple/Vision` overrides nothing. `docs/apple/vision.md` says placement still needs verification.
+- **Problem**: `tapTarget` is a constant 44 with no visionOS branch and `apple/Vision` overrides nothing. [vision.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/apple/vision.md) says placement still needs verification.
 - **Evidence**: `static let tapTarget: CGFloat = 44`.
-- **Fix**: make the token 60 under `#if os(visionOS)` and check dependent layouts. Document it in `docs/apple/vision.md`.
+- **Fix**: make the token 60 under `#if os(visionOS)` and check dependent layouts. Document it in [vision.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/apple/vision.md).
 
 #### HIG-026 Composer attachment chip and menu rows use fixed heights
 - **Severity**: P2. **Platform**: iOS (Beautiful style).
@@ -683,7 +683,7 @@ Each block lists: Severity, Platform, Location, Violates, Problem, Evidence, Fix
 
 #### HIG-074 Camera purpose string shows a CLI command
 - **Severity**: P2. **Platform**: iOS, macOS, visionOS.
-- **Location**: `apple/Persona/Resources/Info.plist:57`, the retired native Mac Info.plist, `apple/Vision/Resources/Info.plist:48`, `apple/project.yml:177`, `apple/project.yml:273`, `apple/project.yml:361`.
+- **Location**: `apple/Persona/Resources/Info.plist:57`, the retired native Mac Info.plist, [Info.plist](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/Vision/Resources/Info.plist), `apple/project.yml:177`, `apple/project.yml:273`, `apple/project.yml:361`.
 - **Violates**: [Privacy][priv]: clear purpose string; [Writing][writing]: avoid jargon.
 - **Problem**: the camera usage text includes a backticked shell command. The strings are declared in `project.yml` as well as the plists, so editing only one drifts. Whether Mac and Vision need their other usage strings was not checked.
 - **Evidence**: `Persona uses the camera to scan the pairing QR code printed by ...`.
@@ -691,7 +691,7 @@ Each block lists: Severity, Platform, Location, Violates, Problem, Evidence, Fix
 
 #### HIG-075 Watch pet tap is not exposed to assistive tech
 - **Severity**: P2. **Platform**: watchOS.
-- **Location**: `apple/PersonaWatch/WatchPetView.swift:131`, `apple/PersonaWatch/WatchPetView.swift:133`, `apple/PersonaWatch/WatchPetView.swift:105`.
+- **Location**: [WatchPetView.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/WatchPetView.swift), [WatchPetView.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/WatchPetView.swift), [WatchPetView.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/WatchPetView.swift).
 - **Violates**: [Accessibility][a11y]: gesture alternatives.
 - **Problem**: the clip is decorative (correct) and Reduce Motion is honored; the state is carried by the title text. Only the tap that replays the animation is unreachable by VoiceOver or Switch Control. Decorative, so minimal.
 - **Evidence**: `.contentShape(Rectangle()).onTapGesture { tap(status) }`.
@@ -699,7 +699,7 @@ Each block lists: Severity, Platform, Location, Violates, Problem, Evidence, Fix
 
 #### HIG-076 Watch complication faces have no accessibility label or tinted treatment
 - **Severity**: P2. **Platform**: watchOS.
-- **Location**: `apple/PersonaWatchWidgets/PetComplicationView.swift:32`, `apple/PersonaWatchWidgets/PetComplicationView.swift:38`, `apple/PersonaWatchWidgets/PetComplication.swift:9`.
+- **Location**: [PetComplicationView.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatchWidgets/PetComplicationView.swift), [PetComplicationView.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatchWidgets/PetComplicationView.swift), [PetComplication.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatchWidgets/PetComplication.swift).
 - **Violates**: [VoiceOver][vo]; [Widgets][widgets]: support tinted appearances.
 - **Problem**: circular and corner faces are an unlabeled bitmap (and an unlabeled placeholder) that is the only carrier of agent state. No widget label for the corner family and no rendering mode handling for tinted faces. Rectangular and inline carry text.
 - **Evidence**: `Image(uiImage: image).resizable().scaledToFit().clipShape(Circle())`.
@@ -747,7 +747,7 @@ Each block lists: Severity, Platform, Location, Violates, Problem, Evidence, Fix
 
 #### HIG-082 Watch card fill copies the system row gray
 - **Severity**: P2. **Platform**: watchOS.
-- **Location**: `apple/Shared/Design/Theme.swift:443`, `apple/PersonaWatch/WatchRecordingView.swift:71`, `apple/PersonaWatch/PersonaWatchApp.swift:552`, `apple/Shared/Design/WatchFaceTokens.swift:17`.
+- **Location**: `apple/Shared/Design/Theme.swift:443`, [WatchRecordingView.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/WatchRecordingView.swift), [PersonaWatchApp.swift](https://github.com/nwverse/persona/blob/76c0e8e0ba/apple/PersonaWatch/PersonaWatchApp.swift), `apple/Shared/Design/WatchFaceTokens.swift:17`.
 - **Violates**: [Color][color]: avoid hard-coding system color values.
 - **Problem**: the card fill is an RGB literal copied from the list row color, so it can drift from system rows. watchOS is always dark; the Increase Contrast rationale is unverified. The black face background is an accepted exception.
 - **Evidence**: `static let cardFill = Color(red: 0x22 / 255, green: 0x22 / 255, blue: 0x23 / 255)`.

@@ -1004,7 +1004,7 @@ domain module.
 
 **Where each part runs.**
 
-- **Kotlin, before merge.** `scripts/ci/android.sh`'s lint block runs `AndroidDomain` in the Android lane, which a
+- **Kotlin, before merge.** [android.sh](https://github.com/nwverse/persona/blob/76c0e8e0ba/scripts/ci/android.sh)'s lint block runs `AndroidDomain` in the Android lane, which a
   change under `android/` selects; check-fast runs the whole suite for any change under `android/` or `apple/`.
 - **Swift's text rules, before merge.** CI's Scripts tests job (`scripts/ci/python-tests.py`) runs the whole file,
   `AppleDomain`'s scan of the manifests, the sources and `scripts/ci/apple.sh` included.

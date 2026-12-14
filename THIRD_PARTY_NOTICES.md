@@ -17,12 +17,8 @@ The build collects their full license texts in a generated
 
 ## Brand marks
 
-The Harmony phone resources named `machine_os_*.svg` reuse the operating-system marks from the iOS brand catalog and the Apple mark from Simple Icons 15.0.0. Simple Icons provides the SVG paths under CC0. The marks remain subject to their owners’ brand terms.
-
-`apple/Persona/Resources/Assets.xcassets/Brands` and `apple/PersonaWatch/Assets.xcassets/Brands` hold other products' marks
-(`web/src/views/inbox/lark.svg` is a copy of `brand-lark` for the web inbox, and
-`android/core/designsystem/src/main/res/drawable/brand_lark.xml`, `brand_claude.xml`, `brand_openai.xml` and `brand_trae.xml`
-the same marks as Android vector drawables),
+`apple/Persona/Resources/Assets.xcassets/Brands` hold other products' marks
+(`web/src/views/inbox/lark.svg` is a copy of `brand-lark` for the web inbox),
 shown next to the service Persona connects to. The marks are trademarks of their owners; using them here does not imply
 endorsement. They are drawn as published: not recolored (the one-color OS marks take the distribution's color), not
 redrawn.
@@ -259,26 +255,18 @@ beside it.
 
 | Font | Files | Copyright | License file |
 | --- | --- | --- | --- |
-| Barlow Semi Condensed | `android/core/designsystem/src/main/res/font/barlow_sc_regular.ttf`, `barlow_sc_medium.ttf`, `barlow_sc_semibold.ttf` | Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | `android/core/designsystem/src/main/assets/licenses/OFL-barlow.txt` |
-| Manrope | `android/core/designsystem/src/main/res/font/manrope.ttf` | Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope) | `android/core/designsystem/src/main/assets/licenses/OFL-manrope.txt` |
-| Sora | `android/core/designsystem/src/main/res/font/sora.ttf` | Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font) | `android/core/designsystem/src/main/assets/licenses/OFL-sora.txt` |
 | Unbounded (the website) | `site/public/fonts/unbounded-latin-800-normal.woff2` | Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded) | `site/public/fonts/OFL-Unbounded.txt` |
 | Noto Serif CJK SC Bold (the website's headlines, a subset made by `scripts/assets/make_site_assets.py`) | `site/public/fonts/persona-serif.woff` | Copyright 2017-2022 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source' (https://github.com/notofonts/noto-cjk) | `site/public/fonts/OFL-NotoSerifCJK.txt` |
 
 ## KaTeX, Mermaid and Phosphor Icons
 
 The apps draw formulas and diagrams offline with copies of KaTeX 0.16.22 (`katex.min.js`, `katex.min.css`) and Mermaid
-12.3.0 (`mermaid.min.js`) in `apple/Persona/Resources/Render`, `android/core/designsystem/src/main/assets/render`, and
-`harmony/entry/src/main/resources/rawfile/render` (the same files), each with its license beside it (`KaTeX-LICENSE.txt`,
+12.3.0 (`mermaid.min.js`) in `apple/Persona/Resources/Render`, each with its license beside it (`KaTeX-LICENSE.txt`,
 `mermaid-LICENSE.txt`). The web client takes the npm packages instead (see "Web client").
 
 `mermaid.min.js` is Mermaid's own bundle and carries its dependencies, among them DOMPurify, used under Apache-2.0, and
 elkjs, used under EPL-2.0 (source at https://github.com/kieler/elkjs). The web client's generated notices list the same
 packages with their license texts.
-
-The Android app's icons (`android/core/designsystem/src/main/kotlin/persona/core/designsystem/icons/PhIcons.kt`) are
-generated from Phosphor Icons by `scripts/assets/gen_phosphor_icons.py`; the license is in
-`android/core/designsystem/src/main/assets/licenses/MIT-phosphor-icons.txt`.
 
 | Component | Source | Copyright |
 | --- | --- | --- |

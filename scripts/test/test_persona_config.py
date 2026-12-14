@@ -295,10 +295,6 @@ class ReleaseProjectGenerationTests(unittest.TestCase):
         shutil.copytree(self.APPLE, root / 'apple', ignore=shutil.ignore_patterns(
             '*.xcodeproj', 'build', 'DerivedData', '.build', 'Config.xcconfig', 'PersonaOptIn.entitlements',
             'PersonaSiriCalls.entitlements', 'PersonaCarPlay.entitlements'))
-        shared_about = Path('android/refract/about/AboutVersionRow.swift')
-        if (ROOT / shared_about).is_file():
-            (root / shared_about).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / shared_about, root / shared_about)
         cfg = {'app': {'bundle_id': self.BID, 'team_id': 'EXAMPLE', **app}}
         with patch.object(config, 'ROOT', str(root)):
             config.xcconfig(cfg)

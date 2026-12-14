@@ -109,7 +109,7 @@ class AppleBackgroundCallbackTests(unittest.TestCase):
 
     def test_the_scan_reaches_the_app_targets(self):
         files = {p.relative_to(APPLE).parts[0] for p in app_sources()}
-        self.assertTrue({"Persona", "Shared", "PersonaWatch"} <= files, files)
+        self.assertTrue({"Persona", "Shared"} <= files, files)
         self.assertFalse({"PersonaTests", "PersonaUITests", "Packages"} & files, files)
 
     def test_what_is_found_and_what_is_not(self):

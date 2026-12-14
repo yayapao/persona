@@ -241,137 +241,9 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
-  android-tests:
-    name: Run the complete Android suite in the standard shards
-    needs: plan
-    if: needs.plan.outputs.pr != '0' && needs.plan.outputs.version != ''
-    uses: ./.github/workflows/android-test.yml
-    with:
-      commit: ${{ needs.plan.outputs.commit }}
-
-  android:
-    name: Build and sign Android for the exact merge result
-    needs: [plan, android-tests]
-    if: needs.plan.outputs.pr != '0' && needs.plan.outputs.version != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    environment: persona-release
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.plan.outputs.commit }}
-          fetch-depth: 0
-          filter: blob:none # Android versionCode uses the full first-parent count.
-          persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
-          cache-dependency-path: |
-            android/**/*.gradle.kts
-            android/gradle.properties
-            android/gradle/libs.versions.toml
-            android/gradle/wrapper/gradle-wrapper.properties
-      - uses: android-actions/setup-android@v3
-        with:
-          # The default also installs the legacy `tools` package, which the SDK repository no longer has.
-          packages: platform-tools
-      - name: Install the reviewed Android SDK, NDK and Rust targets
-        run: |
-          set -euo pipefail
-          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;29.0.14206865'
-          # Pin ANDROID_NDK_HOME/ROOT: the runner image exports its preinstalled
-          # NDK 27.x, which the Terminal VT build prefers over the pinned 29 (#27749).
-          NDK_ROOT="$ANDROID_HOME/ndk/29.0.14206865"
-          test -f "$NDK_ROOT/source.properties"
-          printf 'ANDROID_NDK_HOME=%s\n' "$NDK_ROOT" >> "$GITHUB_ENV"
-          printf 'ANDROID_NDK_ROOT=%s\n' "$NDK_ROOT" >> "$GITHUB_ENV"
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.98.0
-          "$HOME/.cargo/bin/rustup" target add --toolchain 1.98.0 aarch64-linux-android x86_64-linux-android
-          printf '%s\n' "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-pr-plan-${{ needs.plan.outputs.pr }}
-          path: ${{ runner.temp }}/release-plan
-      - name: Download the exact-source Android result
-        uses: actions/download-artifact@v4
-        with:
-          name: android-source-result-${{ needs.plan.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/android-source-evidence
-      - name: Verify every required Android lane passed this exact source
-        run: |
-          set -euo pipefail
-          python3 - "$RUNNER_TEMP/android-source-evidence/result.json" "${{ needs.plan.outputs.commit }}" \
-            '${{ github.run_id }}' '${{ github.run_attempt }}' <<'PY'
-          import json, sys
-          from pathlib import Path
-          result = json.loads(Path(sys.argv[1]).read_text())
-          assert result['commit'] == sys.argv[2], 'Android test evidence belongs to another commit'
-          assert result['run_id'] == sys.argv[3], 'Android test evidence belongs to another workflow run'
-          assert result['run_attempt'] == sys.argv[4], 'Android test evidence belongs to another workflow attempt'
-          assert result['status'] == 'verified' and result['verified'] is True
-          assert {lane: value['status'] for lane, value in result['lanes'].items()} == {
-              'lint-build-test-0': 'verified', 'test-1': 'verified'}
-          PY
-      - name: Prepare protected Android signing configuration without logging secrets
-        env:
-          PERSONA_ANDROID_CERTIFICATE_SHA256: ${{ secrets.PERSONA_ANDROID_CERTIFICATE_SHA256 }}
-          PERSONA_ANDROID_KEYSTORE_BASE64: ${{ secrets.PERSONA_ANDROID_KEYSTORE_BASE64 }}
-          PERSONA_ANDROID_KEY_ALIAS: ${{ secrets.PERSONA_ANDROID_KEY_ALIAS }}
-          PERSONA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PERSONA_ANDROID_KEYSTORE_PASSWORD }}
-          PERSONA_ANDROID_KEY_PASSWORD: ${{ secrets.PERSONA_ANDROID_KEY_PASSWORD }}
-          PERSONA_ANDROID_APPLICATION_ID: ${{ secrets.PERSONA_ANDROID_APPLICATION_ID }}
-        run: |
-          set -euo pipefail
-          python3 scripts/operations/ci_release_config.py android --directory "$RUNNER_TEMP/persona-android"
-      - name: Verify tests, R8, versionCode, source and production signature
-        env:
-          PERSONA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PERSONA_ANDROID_KEYSTORE_PASSWORD }}
-          PERSONA_ANDROID_KEY_PASSWORD: ${{ secrets.PERSONA_ANDROID_KEY_PASSWORD }}
-          RUSTUP_TOOLCHAIN: '1.98.0'
-        run: |
-          set -euo pipefail
-          python3 scripts/release/android_tag_release.py \
-            --config "$RUNNER_TEMP/persona-android/android.json" \
-            --worktree "$GITHUB_WORKSPACE" --commit "${{ needs.plan.outputs.commit }}" \
-            --version "${{ needs.plan.outputs.version }}" --receipt "$RUNNER_TEMP/android-receipt.json" --release-only
-      - name: Verify the signed APK and Android index against the release plan
-        run: |
-          set -euo pipefail
-          mkdir -p release/downloads "$RUNNER_TEMP/release-downloads"
-          cp "$RUNNER_TEMP/android-receipt.json" "$RUNNER_TEMP/release-downloads/android-receipt.json"
-          python3 - <<'PY'
-          import hashlib,json,os,shutil
-          from pathlib import Path
-          plan=json.loads(Path(os.environ['RUNNER_TEMP']+'/release-plan/plan.json').read_text())
-          receipt=json.loads(Path(os.environ['RUNNER_TEMP']+'/release-downloads/android-receipt.json').read_text())
-          assert receipt['commit']==plan['commit']
-          assert len(receipt['assets'])==2
-          for item in receipt['assets']:
-              path=Path(item['path'])
-              assert path.is_file()
-              assert hashlib.sha256(path.read_bytes()).hexdigest()==item['sha256']
-              shutil.copyfile(path,Path(os.environ['RUNNER_TEMP']+'/release-downloads')/item['name'])
-          index=json.loads(Path(os.environ['RUNNER_TEMP']+'/release-downloads/android.json').read_text())
-          assert index['version']==plan['version']
-          assert index['source_sha']==plan['commit']
-          assert index['name'].startswith('Persona-')
-          assert index['sha256']==hashlib.sha256(Path(os.environ['RUNNER_TEMP']+'/release-downloads',index['name']).read_bytes()).hexdigest()
-          for name in ('Persona-'+plan['version']+'-android.apk','android.json'):
-              shutil.copyfile(Path(os.environ['RUNNER_TEMP']+'/release-downloads')/name,Path('release/downloads')/name)
-          Path(os.environ['RUNNER_TEMP']+'/release-downloads/android-receipt.json').unlink()
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-pr-android-${{ needs.plan.outputs.pr }}-${{ needs.plan.outputs.commit }}
-          path: release/downloads/
-          if-no-files-found: error
-          retention-days: 2
-
   apple:
-    name: Archive and verify iPhone and Watch TestFlight
-    needs: [plan, cli-web, android]
+    name: Archive and verify iPhone TestFlight
+    needs: [plan, cli-web]
     if: needs.plan.outputs.pr != '0' && needs.plan.outputs.version != ''
     runs-on: xcode-27
     timeout-minutes: 180
@@ -387,10 +259,6 @@ jobs:
         with:
           name: release-pr-plan-${{ needs.plan.outputs.pr }}
           path: release
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-pr-android-${{ needs.plan.outputs.pr }}-${{ needs.plan.outputs.commit }}
-          path: release/downloads
       - name: Select and verify Xcode 27 for native iPhone Duo SDK
         run: |
           set -euo pipefail
@@ -425,8 +293,6 @@ jobs:
           PERSONA_APPLE_TEAM_ID: ${{ secrets.PERSONA_APPLE_TEAM_ID }}
           PERSONA_APP_BUNDLE_ID: ${{ secrets.PERSONA_APP_BUNDLE_ID }}
           PERSONA_APP_GROUP: ${{ secrets.PERSONA_APP_GROUP }}
-          PERSONA_WATCH_WIDGET_BUNDLE_ID: ${{ secrets.PERSONA_WATCH_WIDGET_BUNDLE_ID }}
-          PERSONA_WATCH_APP_GROUP: ${{ secrets.PERSONA_WATCH_APP_GROUP }}
           PERSONA_TESTFLIGHT_FEEDBACK_EMAIL: ${{ secrets.PERSONA_TESTFLIGHT_FEEDBACK_EMAIL }}
           PERSONA_TESTFLIGHT_EXTERNAL_JSON: ${{ secrets.PERSONA_TESTFLIGHT_EXTERNAL_JSON }}
           # The push relay the App registers with (app.push_relay): without it the build ships an empty
@@ -501,7 +367,7 @@ jobs:
           meta="${PERSONA_META_WEARABLES:-NO}"
           python3 scripts/ci/apple_release_source.py --source "$GITHUB_WORKSPACE" --destination "$RUNNER_TEMP/apple-release-source" --meta "$meta"
           printf 'PERSONA_RELEASE_SOURCE=%s\n' "$RUNNER_TEMP/apple-release-source" >> "$GITHUB_ENV"
-      - name: Archive, export and upload the formal iPhone/Watch build
+      - name: Archive, export and upload the formal iPhone build
         env:
           RUSTUP_TOOLCHAIN: '1.98.0'
           NO_PUBLISH: '1'
@@ -550,91 +416,9 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
-  windows:
-    name: Verify Windows programs natively and sign the desktop package
-    # Windows consumes only CLI/Web and Android artifacts. An unrelated Apple failure must not hide a native Windows
-    # execution or signing regression; the final aggregate still requires every platform to succeed.
-    needs: [plan, cli-web, android]
-    if: needs.plan.outputs.pr != '0' && needs.plan.outputs.version != ''
-    runs-on: windows-latest
-    timeout-minutes: 120
-    environment: persona-release
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.plan.outputs.commit }}
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-pr-cli-web-${{ needs.plan.outputs.pr }}-${{ needs.plan.outputs.commit }}
-          path: release
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-pr-android-${{ needs.plan.outputs.pr }}-${{ needs.plan.outputs.commit }}
-          path: release/downloads
-      - name: Run every Windows CLI on its matching native architecture
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $plan = Get-Content release/plan.json -Raw | ConvertFrom-Json
-          python -B scripts/operations/windows_release.py --archive release/downloads/persona-link-windows-amd64.exe.gz --version $plan.version --build $plan.build
-          python -B scripts/operations/windows_release.py --archive release/downloads/personad-windows-amd64.exe.gz --version $plan.version --build $plan.build
-          python -B scripts/operations/windows_release.py --archive release/downloads/persona-node-windows-amd64.exe.gz --version $plan.version --build $plan.build
-      - name: Verify the combined receipt and native Windows reports
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $plan = Get-Content release/plan.json -Raw | ConvertFrom-Json
-          $assets = @()
-          foreach ($path in Get-ChildItem release/downloads -File) {
-            $assets += @{path=$path.FullName; name=$path.Name; sha256=(Get-FileHash $path.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
-          }
-          # windows_release.py already writes each verification JSON beside its executable. Do not add it a second time.
-          # This windows-latest runner proves amd64 only. ARM64 remains an explicit prerequisite, not a fabricated pass.
-          $architecture = if ($env:PROCESSOR_ARCHITECTURE -eq 'AMD64') { 'amd64' } elseif ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { throw 'Unsupported native Windows architecture' }
-          @{commit=$plan.commit; assets=$assets} | ConvertTo-Json -Depth 5 | Set-Content release/receipt.json -NoNewline
-          python -B -c "import sys; sys.path.insert(0, 'scripts/operations'); from windows_release import check_windows_artifacts; import json; data=json.load(open('release/receipt.json')); check_windows_artifacts(data['assets'], '$($plan.version)', '$architecture')"
-          python scripts/operations/release_pr.py --repository '${{ github.repository }}' --channel '${{ needs.plan.outputs.channel }}' verify-artifacts --plan release/plan.json --commit '${{ needs.plan.outputs.commit }}' --merge-commit '${{ needs.plan.outputs.merge_commit }}' --add release/downloads
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: web/.nvmrc
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      - name: Build the signed Windows desktop package for the immutable version
-        shell: bash
-        env:
-          PERSONA_DESKTOP_VERSION: ${{ needs.plan.outputs.version }}
-          PERSONA_DESKTOP_REQUIRE_SIGNING: '1'
-          PERSONA_DESKTOP_APP_ID: ${{ secrets.PERSONA_DESKTOP_APP_ID }}
-          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
-        run: scripts/ci/desktop-package.sh win
-      - name: Verify Authenticode and beta/stable updater metadata
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $installer = Get-ChildItem desktop/release/*.exe | Select-Object -First 1
-          $signature = Get-AuthenticodeSignature -LiteralPath $installer.FullName
-          if ($signature.Status -ne 'Valid') { throw 'Windows desktop is not Authenticode-signed' }
-          $metadata = if ('${{ needs.plan.outputs.channel }}' -eq 'beta') { 'beta.yml' } else { 'latest.yml' }
-          if (-not (Test-Path "desktop/release/$metadata")) { throw "Missing $metadata" }
-          Copy-Item "desktop/release/$metadata" "release/downloads/$metadata"
-      - name: Collect signed desktop and native verification receipts
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Copy-Item desktop/release/*.exe release/downloads/
-          Copy-Item desktop/release/*.blockmap release/downloads/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-pr-windows-${{ needs.plan.outputs.pr }}-${{ needs.plan.outputs.commit }}
-          path: release/downloads/
-          if-no-files-found: error
-          retention-days: 2
-
   verify:
     name: All available release-PR checks passed
-    needs: [plan, cli-web, android, apple, windows]
+    needs: [plan, cli-web, apple]
     # A failed or skipped dependency normally skips this whole job, including its failure-conclusion step. Always run
     # the aggregate for an actual release plan so the exact merge-result check cannot remain pending indefinitely.
     if: always() && needs.plan.outputs.pr != '0' && needs.plan.outputs.version != ''
@@ -649,12 +433,10 @@ jobs:
       - name: Require every platform job to succeed before verification
         env:
           CLI_WEB: ${{ needs.cli-web.result }}
-          ANDROID: ${{ needs.android.result }}
           APPLE: ${{ needs.apple.result }}
-          WINDOWS: ${{ needs.windows.result }}
         run: |
           set -euo pipefail
-          for result in "$CLI_WEB" "$ANDROID" "$APPLE" "$WINDOWS"; do
+          for result in "$CLI_WEB" "$APPLE"; do
             test "$result" = success || { echo "A required platform failed or did not complete: $result" >&2; exit 1; }
           done
       - uses: actions/download-artifact@v4
@@ -667,16 +449,8 @@ jobs:
           path: release
       - uses: actions/download-artifact@v4
         with:
-          name: release-pr-android-${{ needs.plan.outputs.pr }}-${{ needs.plan.outputs.commit }}
-          path: release/downloads
-      - uses: actions/download-artifact@v4
-        with:
           name: release-pr-apple-${{ needs.plan.outputs.pr }}-${{ needs.plan.outputs.commit }}
           path: release
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-pr-windows-${{ needs.plan.outputs.pr }}-${{ needs.plan.outputs.commit }}
-          path: release/downloads
       - name: Check the final verified plan
         env:
           REPOSITORY: ${{ github.repository }}
@@ -696,7 +470,7 @@ jobs:
           assert store['groups']==['Internal','Friends']
           assert store['external']=='IN_BETA_TESTING'
           assert json.loads(Path('release/store-verified.json').read_text())==plan['stores']
-          print('All CLI/Web, Android and iPhone/Watch release-PR checks passed')
+          print('All CLI/Web and iPhone release-PR checks passed')
           PY
       - name: Record explicit platform prerequisites without treating them as passed
         run: |
@@ -707,11 +481,7 @@ jobs:
           plan=json.loads(Path('release/plan.json').read_text())
           plan['platforms']={
               'hub_cli_web':'verified from the exact source',
-              'android':'signed release APK verified',
               'iphone_watch':'TestFlight VALID, Internal/Friends, IN_BETA_TESTING',
-              'windows_amd64':'verified natively with Authenticode',
-              'windows_arm64':'blocked: matching native ARM64 runner required',
-              'harmonyos':'blocked: DevEco and production signing required (#6734)',
           }
           Path('release/plan.json').write_text(json.dumps(plan,indent=2)+'\n')
           PY

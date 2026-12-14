@@ -66,14 +66,6 @@ CHECKS = {
               "group, or of ./... for a server or sdk/go path outside every group, in one job of its own (#12894); a "
               "group with no package that builds for Windows, or that is gone, is left out of the Windows step",
     "sdk-go": "go test ./... in the sdk/go module",
-    "android": "scripts/app/android_i18n_check.py, the slot order, token and motion baselines, and four of their "
-               "unittests (no Gradle)",
-    "pr-needs-issue": "node scripts/test/pr_needs_issue_test.mjs",
-    "extension-schema": "python3 scripts/test/test_extension_schema.py (it needs gofmt)",
-    "sdk-bundle": "python3 scripts/test/test_sdk_bundle.py",
-    "external-refs": "python3 scripts/test/test_external_service_refs.py",
-    "apple": "a SKIP line: the iOS and macOS builds and tests need a Mac",
-    "unmapped": "an INFO line naming the path: no fast check maps to it",
 }
 
 
@@ -121,12 +113,10 @@ TABLE = (
         (("server/*",), ("server-build",)),
         # sdk/go is its own module: its tests run there, not server's build.
         (("sdk/go/*",), ("sdk-go",)),
-        (("android/*",), ("android",)),
         ((".github/*",), ("pr-needs-issue",)),
         # CI's extension-schema job: the conformance test, the sdk bundle test and the Go wire round trip.
         (("schema/*",), ("extension-schema", "sdk-bundle", "sdk-go")),
         # The i18n and token checkers and four of their test_android_* unittests belong to the android check.
-        (("scripts/app/*android*",), ("android",)),
         (("scripts/test/test_external_service_refs.py",), ("external-refs",)),
         (("scripts/gen/sdk_bundle.py", "scripts/test/test_sdk_bundle.py"), ("sdk-bundle",)),
         (("scripts/gen/*extension*", "scripts/gen/wiregen/*", "scripts/test/fixtures/wiregen/*",
@@ -199,7 +189,6 @@ TABLE = (
     # The Android modules where a dropped result is still a warning (#13024): test_android_return_values.py reads their
     # list in android/build-logic and the call sites it names in the modules' sources.
     (
-        (("android/*",), ("scripts/test/test_android_return_values.py",)),
     ),
     # The client domain guard (docs/server/architecture.md "Domain model", 'Client modules') finds the domain modules
     # by name anywhere under android/ and apple/, and reads every Android and Swift source outside them for opt-ins,
@@ -224,20 +213,6 @@ TABLE = (
     # Every Apple source and build file, and the xcconfig persona_config.py writes, against CallKit (#9290).
     (
         (("apple/*", "scripts/persona_config.py"), ("scripts/test/test_apple_no_callkit.py",)),
-    ),
-    # The development build (#10713): the switch that leaves the watch app and the share extension out, who sets it,
-    # the Release-only commit stamp; and the Rust core's XCFramework cache shared between worktrees.
-    # test_apple_dev_build.py reads the project and the includes its xcodegen dumps turn on, every script that
-    # generates a project or builds the Rust core it names, and the note a lean build prints (#11250). Its two searches
-    # of the whole tree (who sets the switch, who runs xcodegen generate) also see a new caller; that one is not mapped.
-    (
-        (("apple/project.yml", "apple/app-entitlements.yml", "apple/watch-and-share.yml", "apple/lean-dev-build.yml",
-          "apple/siri-calls.yml", "scripts/app/sim.sh", "scripts/app/ui-test.sh", "scripts/app/perf-test.sh",
-          "scripts/app/share-from-apps.sh", "scripts/app/lean-build-note.sh", "scripts/app/island_peer.sh",
-          "scripts/app/stamp_debug_build_info.sh",
-          "scripts/diag/stream-scroll/run-ios.sh", "scripts/release/release.sh", "scripts/ci/apple.sh",
-          "native/iphone-bridge/build.sh"), ("scripts/test/test_apple_dev_build.py",)),
-        (("native/app-core/scripts/build-apple.sh",), ("scripts/test/test_app_core_apple_build.py",)),
     ),
     # test_gen_tokens.py checks the token sources against the iOS values and the committed Android Tokens.kt (#4209).
     (
@@ -300,7 +275,7 @@ TABLE = (
         (("scripts/ci/migration_enum_baseline.json", "server/internal/db/migrations/*"),
          ("scripts/ci/test_migration_enum_check.py", "scripts/ci/test_migration_contract_check.py")),
         (("scripts/test/go_trimpath.sh",), ("scripts/ci/test_ci.py", "scripts/test/test_check_fast_inputs.py")),
-        (("scripts/heavy_slot.py",), ("scripts/test/test_check_fast_inputs.py", "scripts/test/test_android_sh.py")),
+        (("scripts/heavy_slot.py",), ("scripts/test/test_check_fast_inputs.py")),
         (("scripts/check-fast.sh", "scripts/test/check-fast.sh", "scripts/test/test_check_fast.py",
           "scripts/ci/affected_drift.py"),
          ("scripts/test/test_check_fast_guards.py", "scripts/test/test_check_fast_inputs.py",

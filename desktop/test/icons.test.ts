@@ -43,6 +43,6 @@ test("electron-builder icon configuration is equivalent in LF and CRLF checkouts
   for (const config of [lf, lf.replaceAll("\n", "\r\n")]) {
     const normalized = config.replaceAll("\r\n", "\n");
     assert.match(normalized, /mac:\n(?:  .*\n)*?  icon: build\/icon\.png\n/);
-    assert.match(normalized, /win:\n  icon: build\/icon\.ico\n/);
+    assert.doesNotMatch(normalized, /win:\n  icon: build\/icon\.ico\n/);
   }
 });

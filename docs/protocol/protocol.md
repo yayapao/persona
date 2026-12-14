@@ -5829,7 +5829,7 @@ the video shows as a card above the input box (reading → compressing if needed
   and dropping a tier if it's over. iPhone originals are about 60 MB/minute at 1080p30 HEVC and 170 MB/minute at 4K30, so up to about 3 minutes at 1080p or about 1 minute at 4K goes as is.
 - **Limit**: even compressed it must stay within 200 MB, which at 540p fits about **5 minutes** (the estimate goes by bitrate and depends little on the content). Longer ones aren't uploaded, with the message
   ""IMG_0002.MOV" is 12:34 long and still over 200 MB at 540p, so it can't be sent. Trim it in Photos first." One still in iCloud that can't be downloaded shows "Couldn't read a video".
-- Android sends videos the same way (+ › Photos, the system photo picker) but does not transcode: a video over 200 MB is refused with the file limit's message (the composer section of `docs/android/android.md`).
+- Android sends videos the same way (+ › Photos, the system photo picker) but does not transcode: a video over 200 MB is refused with the file limit's message (the composer section of [android.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android.md)).
 - Tapping the card uses the system player (a full-screen AVPlayerViewController on iOS, AVKit's player on Mac): videos sent from this phone play the local copy directly (`Caches/attached-videos`,
   keeping 1 GB by most recently played, counted under "Other Caches" in **Settings › Storage**); ones sent from other devices are first downloaded from that computer (`/file/download`, progress shown on the card, tap again to stop),
   and a copy is kept afterwards too. Once the temporary file on the computer is cleaned up, it can't be played ("Can't play").
@@ -7523,7 +7523,7 @@ Tasks dispatched from an assistant chat ([unified-entry.md](../assistant/unified
 
 **Stable task rows (#2878).** The feed endpoint additionally returns `task_cards`, a derived projection, without changing or
 removing its original `items` and `plans`. Android and web render a task only as its single row in **In progress**, or in
-**Needs you** while it waits on the user (#3387); the chat shows hand-off cards instead of plan/task/receipt/review/report cards (Android's Glass style draws the receipts, reviews, reports, Persona's hand-offs, message cards and `notice` lines in the chat as iOS does, `docs/plans/android-ios-alignment/chats.md` C13). Web, iOS and Android draw one card per Agent a dispatch started or a task took over (#5096, #5110). A card with an Agent opens that Agent's page, and before an Agent is up it opens the task, never the whole tray (#3700).
+**Needs you** while it waits on the user (#3387); the chat shows hand-off cards instead of plan/task/receipt/review/report cards (Android's Glass style draws the receipts, reviews, reports, Persona's hand-offs, message cards and `notice` lines in the chat as iOS does, [chats.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/plans/android-ios-alignment/chats.md) C13). Web, iOS and Android draw one card per Agent a dispatch started or a task took over (#5096, #5110). A card with an Agent opens that Agent's page, and before an Agent is up it opens the task, never the whole tray (#3700).
 Clients take the dispatched to-dos from data they already have: a `task` item's `ref`, or a started plan's `tasks[].todo_id`
 in plan order (a task without `todo_id` did not start and has no link); no extra field is sent. Plans awaiting Start and acceptance decisions are handled in **Needs you**. Task details and the original audit records remain accessible.
 

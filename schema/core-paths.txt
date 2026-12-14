@@ -45,23 +45,12 @@
 
 classified core go server sdk/go
 classified panel web web/src
-classified panel gradle android
 classified panel apple apple
-classified panel harmony harmony/entry/src/main/ets
 
 # --- The clients' headless code (tier core): wire types, hub client, data models, no UI import -----------------------
 # Decided directory by directory (#14916). A directory with any UI import, or one whose job is drawing, stays in the panel.
 headless native/app-core
 headless native/terminal-vt
-headless android/core/hub
-headless android/core/data
-headless android/core/contracts
-headless android/core/domain
-headless android/core/inbox
-headless android/core/rustcore
-headless android/core/rustcore-android
-headless android/core/terminal-vt
-headless android/core/terminal-vt-android
 headless apple/Packages/PersonaWire
 headless apple/Packages/PersonaAgentSwitch
 headless apple/Packages/PersonaCore
@@ -111,7 +100,6 @@ core server/internal/assistant/kernel
 core server/internal/moduleswitch
 core server/internal/modules/all
 core web/src/core/module-*
-core android/core/moduleapi
 core apple/Packages/PersonaModuleAPI
 core apple/Persona/App/Modules.swift
 core apple/modules.yml
@@ -131,7 +119,6 @@ core server/internal/hub/extensions_link.go
 guard server/internal/archguard
 guard web/src/core/module-boundary.lint.test.ts
 guard web/eslint.modules.config.mjs
-guard android/module-guard-baseline.txt
 guard scripts/test/test_module_*.py
 guard scripts/test/module_classification.py
 guard scripts/test/test_apple_module_refs.py

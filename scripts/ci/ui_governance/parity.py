@@ -29,8 +29,9 @@ HARMONY = "harmony/entry/src/main/ets/core/"
 HARMONY_CHAT = HARMONY + "ConversationPlacements.ts"
 HARMONY_SECONDARY = HARMONY + "SecondaryPlacements.ts"
 SOURCES = {BEHAVIOR, WEB, WEB_LEGACY, WEB_SIDEBAR, NAV_PREFS,
-           APPLE_HEADER, APPLE_ACTIONS, APPLE_PROCESS, APPLE_SECONDARY, *APPLE_READERS.values(),
-           ANDROID_HEADER, ANDROID_ACTIONS, ANDROID_SECONDARY, HARMONY_CHAT, HARMONY_SECONDARY}
+           APPLE_HEADER, APPLE_ACTIONS, APPLE_PROCESS, APPLE_SECONDARY, *APPLE_READERS.values()}
+CLIENT_HOSTS = frozenset({"web", *APPLE_READERS})
+# Keep retired platform IDs in the hub projection for existing clients and fixture compatibility.
 HOSTS = ("web", "ios", "macos", "android", "harmony")
 SCOPES = tuple((host, size) for host in HOSTS for size in ("compact", "regular") if (host, size) != ("macos", "compact"))
 VISIBILITIES = ("hidden", "more", "pinned")
@@ -583,10 +584,8 @@ def client_projection(sources, problems):
             declarations = web_runtime(sources, size)
         elif host in APPLE_READERS:
             declarations = apple_registry(sources, host, size)
-        elif host == "android":
-            declarations = android_registry(sources)
         else:
-            declarations = harmony_registry(sources, size)
+            continue
         for region, entry, default in declarations:
             if region.startswith("core/") and entry.startswith("core/"):
                 clients[Key(region, entry, host, size)] = default
@@ -631,6 +630,8 @@ def snapshot(files, *, include_legacy=True):
     scopes = supported_scopes(projection)
     clients = client_projection(sources, problems)
     for key in sorted(projection.keys() | clients.keys()):
+        if key.host not in CLIENT_HOSTS:
+            continue
         server = projection.get(key, UNSUPPORTED)
         client = clients.get(key, UNSUPPORTED)
         if server.supported != client.supported:

@@ -301,7 +301,7 @@ class AppleNoCallKitTests(unittest.TestCase):
 
     def test_the_scan_reaches_every_target_and_manifest(self):
         tops = {p.relative_to(APPLE).parts[0] for p in sources()}
-        self.assertTrue({"Persona", "Shared", "PersonaWatch", "PersonaWidgets", "PersonaNotify", "PersonaShare",
+        self.assertTrue({"Persona", "Shared", "PersonaWidgets", "PersonaNotify", "PersonaShare",
                          "PersonaTests", "Packages"} <= tops, tops)
         files = {p.relative_to(APPLE).as_posix() for p in configs()}
         self.assertTrue({"project.yml", "meta-wearables.yml", "IslandPeer/project.yml", "PersonaLink/Package.swift",

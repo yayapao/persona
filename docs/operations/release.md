@@ -592,7 +592,7 @@ A private configuration has only these fields, with no secrets:
   commit's build is VALID and in Internal. The embedded Watch app shares that
   archive. The frozen native Mac app is not restarted by a generic release;
   desktop uses the web artifact and Persona Link.
-- `android` runs `scripts/release/android_tag_release.py` with the existing
+- `android` runs [android_tag_release.py](https://github.com/nwverse/persona/blob/76c0e8e0ba/scripts/release/android_tag_release.py) with the existing
   signed-APK pipeline's private configuration (`android_release_worker.py`;
   "Android on version tags" below). If that configuration is absent, the
   platform is blocked and reported as such, not silently omitted. A signed APK
@@ -697,7 +697,7 @@ version codes and update each other:
 
 ### Android build commit
 
-Settings › About shows the commit an Android APK was built from ([android.md](../android/android.md) "Build commit"). Release
+Settings › About shows the commit an Android APK was built from ([android.md](https://github.com/nwverse/persona/blob/76c0e8e0ba/docs/android/android.md#build-commit). Release
 builds pass it explicitly: `android_release_worker.py` adds `-PpersonaBuildCommit=<sha>` with the full sha it checked out (the
 same value as the receipt's `source_sha`, for main-branch and version-tag builds), and `scripts/app/android.sh release` passes
 this repository's `HEAD`. Version names, version codes, signing and R8 are unchanged.
@@ -711,7 +711,7 @@ this repository's `HEAD`. Version names, version codes, signing and R8 are uncha
 
 ## Android publisher repository migration and status retries
 
-`scripts/release/android_release_worker.py` uses a private configuration file. Its `repository`, `git_url`, `branch` and
+[android_release_worker.py](https://github.com/nwverse/persona/blob/76c0e8e0ba/scripts/release/android_release_worker.py) uses a private configuration file. Its `repository`, `git_url`, `branch` and
 dedicated `checkout` must all identify the intended source repository. Checkpoints and build receipts carry the repository identity;
 an old checkpoint without that identity is rejected rather than silently attributed to a different repository.
 

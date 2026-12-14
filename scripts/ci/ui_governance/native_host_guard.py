@@ -58,7 +58,7 @@ BUILDERS = {
     FACTORY: {'buildWave40ChatActions'},
 }
 PLACEMENTS = {'apple': parity.APPLE_HEADER, 'android': parity.ANDROID_HEADER, 'harmony': parity.HARMONY_CHAT}
-PATHS = set(BUILDERS) | set(PLACEMENTS.values())
+PATHS = {path for path in BUILDERS if path.startswith("apple/")} | {PLACEMENTS["apple"]}
 
 
 TOKEN = re.compile(r'//[^\n]*|/\*|(?P<raw>\#+)?(?P<quote>"""|["\'`])|[\w$]+|::|==|!=|=>|\S')

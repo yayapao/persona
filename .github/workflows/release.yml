@@ -294,7 +294,6 @@ jobs:
     outputs:
       version: ${{ steps.gate.outputs.version }}
       mac: ${{ steps.gate.outputs.mac }}
-      win: ${{ steps.gate.outputs.win }}
       darwin_cli: ${{ steps.gate.outputs.darwin_cli }}
       mac_link: ${{ steps.gate.outputs.mac_link }}
     steps:
@@ -313,8 +312,6 @@ jobs:
           HAS_APPLE_API_KEY: ${{ secrets.APPLE_API_KEY != '' }}
           HAS_APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID != '' }}
           HAS_APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER != '' }}
-          HAS_WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK != '' }}
-          HAS_WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD != '' }}
           HAS_SPARKLE_EDDSA_PRIVATE_KEY: ${{ secrets.SPARKLE_EDDSA_PRIVATE_KEY != '' }}
           HAS_SPARKLE_PUBLIC_ED_KEY: ${{ secrets.SPARKLE_PUBLIC_ED_KEY != '' }}
         run: scripts/ci/desktop-release-gate.sh
@@ -336,7 +333,7 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - name: Desktop checks
         run: scripts/ci/desktop.sh
-      - name: Build signed and notarized universal packages
+      - name: Build signed and notarized Apple silicon packages
         env:
           PERSONA_DESKTOP_VERSION: ${{ needs.desktop-gate.outputs.version }}
           PERSONA_DESKTOP_REQUIRE_SIGNING: '1'
@@ -349,7 +346,7 @@ jobs:
         run: scripts/ci/desktop-package.sh mac
       - name: Verify the signature and notarization
         run: |
-          app="desktop/release/mac-universal/Persona.app"
+          app="desktop/release/mac-arm64/Persona.app"
           codesign --verify --deep --strict --verbose=2 "$app"
           # Gatekeeper accepts only a Developer ID signature with a notarization ticket.
           spctl --assess --type execute --verbose=2 "$app"
@@ -361,50 +358,6 @@ jobs:
             desktop/release/*.zip
             desktop/release/*.blockmap
             desktop/release/*-mac.yml
-          if-no-files-found: error
-          retention-days: 7
-  desktop-win:
-    name: Windows desktop package
-    needs: [authorize, desktop-gate]
-    if: needs.desktop-gate.outputs.win == 'true'
-    runs-on: windows-latest
-    timeout-minutes: 90
-    environment: persona-desktop-release
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: web/.nvmrc
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      - name: Desktop checks
-        shell: bash
-        run: scripts/ci/desktop.sh
-      - name: Build signed NSIS package
-        shell: bash
-        env:
-          PERSONA_DESKTOP_VERSION: ${{ needs.desktop-gate.outputs.version }}
-          PERSONA_DESKTOP_REQUIRE_SIGNING: '1'
-          PERSONA_DESKTOP_APP_ID: ${{ secrets.PERSONA_DESKTOP_APP_ID }}
-          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
-        run: scripts/ci/desktop-package.sh win
-      - name: Verify the signature
-        shell: pwsh
-        run: |
-          $installer = Get-ChildItem desktop/release/*.exe | Select-Object -First 1
-          $signature = Get-AuthenticodeSignature -LiteralPath $installer.FullName
-          Write-Host "$($installer.Name): $($signature.Status)"
-          if ($signature.Status -ne 'Valid') { exit 1 }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: persona-desktop-release-windows
-          path: |
-            desktop/release/*.exe
-            desktop/release/*.blockmap
-            desktop/release/latest.yml
           if-no-files-found: error
           retention-days: 7
   persona-link-mac:
@@ -486,9 +439,9 @@ jobs:
           retention-days: 7
   desktop-publish:
     name: Attach desktop packages to the Release
-    needs: [publish, desktop-gate, desktop-mac, desktop-win, persona-link-mac]
+    needs: [publish, desktop-gate, desktop-mac, persona-link-mac]
     # One platform's packages are attached even when the other was skipped or failed.
-    if: ${{ !cancelled() && needs.publish.result == 'success' && (needs.desktop-mac.result == 'success' || needs.desktop-win.result == 'success' || needs.persona-link-mac.result == 'success') }}
+    if: ${{ !cancelled() && needs.publish.result == 'success' && (needs.desktop-mac.result == 'success' || needs.persona-link-mac.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -509,7 +462,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           shopt -s nullglob
-          packages=(desktop-release/*.dmg desktop-release/*.zip desktop-release/*.exe desktop-release/*.blockmap)
+          packages=(desktop-release/*.dmg desktop-release/*.zip desktop-release/*.blockmap)
           metadata=(desktop-release/*.yml desktop-release/*.xml)
           if (( ${#packages[@]} == 0 || ${#metadata[@]} == 0 )); then
             echo "No desktop packages or update metadata were built." >&2

@@ -49,7 +49,6 @@ GO_OUT = ROOT / "sdk/go/wire/wire_gen.go"
 TS_SDK_OUT = ROOT / "sdk/ts/src/wire.ts"
 TS_OUTS = [TS_SDK_OUT, ROOT / "web/src/lib/extension-wire.ts"]
 SWIFT_OUT = ROOT / "apple/Packages/PersonaWire/Sources/PersonaWire/ExtensionWire.swift"
-KOTLIN_OUT = ROOT / "android/core/contracts/src/main/kotlin/persona/core/contracts/generated/ExtensionWire.kt"
 # The schemas themselves, next to the Go types: go:embed cannot reach outside the module, and wire.Validate (what the
 # hub and extensions' tests check views and handshakes with) reads them.
 GO_SCHEMA_DIR = ROOT / "sdk/go/wire/schema"
@@ -113,10 +112,7 @@ def outputs(defs: dict[str, Def]) -> dict[Path, str]:
     ts_limits = "\n" + "".join(f"export const WEB_BUNDLE_{key.upper()} = {value};\n" for key, value in limits)
     swift_limits = "\npublic nonisolated enum WebBundleLimits {\n" + "".join(
         f"    public static let {lower_camel(key)} = {value}\n" for key, value in limits) + "}\n"
-    kotlin_limits = "\nobject WebBundleLimits {\n" + "".join(
-        f"    const val {key.upper()} = {value}\n" for key, value in limits) + "}\n"
-    out = {GO_OUT: gofmt(gen_go(defs, calls) + go_limits), SWIFT_OUT: gen_swift(apps) + swift_schemas + swift_limits,
-           KOTLIN_OUT: gen_kotlin(apps) + kotlin_limits}
+    out = {GO_OUT: gofmt(gen_go(defs, calls) + go_limits), SWIFT_OUT: gen_swift(apps) + swift_schemas + swift_limits}
     for p in TS_OUTS:
         out[p] = (ts if p == TS_SDK_OUT else ts_apps) + ts_limits
     for f in SCHEMA_FILES:

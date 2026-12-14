@@ -17,7 +17,7 @@ LEDGER = Path("spec/ui-governance")
 DOMAINS = {"conversation", "composer", "message", "navigation", "overview", "pages",
            "settings", "experiments", "system-surfaces"}
 APPLE = {"ios", "macos", "watchos", "visionos"}
-HOSTS = {"web", "apple", "android", "harmony"}
+HOSTS = {"web", "apple"}
 SETTINGS = "web/src/views/settings-v2/registry.ts"
 COMPAT = "web/src/lib/settings/compat-routes.ts"
 ROUTER = "web/src/lib/router.ts"

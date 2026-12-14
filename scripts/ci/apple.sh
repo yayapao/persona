@@ -1,39 +1,27 @@
 #!/bin/bash
 # Public, local-runnable Apple checks. Requires XcodeGen, Python 3 and rsync.
 # The default lane uses macOS 26 and Xcode 26.0.x; ios18 uses the 18.6 simulator.
-# Usage: scripts/ci/apple.sh [all|ios|ios18|ios-terminal|packages|ios-build|ios-core-only|ios-focused|ios-regressions|ios-model-picker|ios-ipad-diagnostic|vision]
+# Usage: scripts/ci/apple.sh [all|ios|ios18|ios-terminal|packages|ios-build|ios-core-only|ios-focused|ios-regressions|ios-model-picker|ios-ipad-diagnostic]
 # Cache CI_SPM_CACHE (default ~/Library/Caches/persona-ci/spm); keep the printed
 # output directory's *.xcresult bundles when investigating failures.
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 LANE="${1:-all}"
-case "$LANE" in all|ios|ios18|ios-terminal|packages|ios-build|ios-core-only|ios-focused|ios-regressions|ios-model-picker|ios-ipad-diagnostic|vision) ;; *) printf 'Usage: %s [all|ios|ios18|ios-terminal|packages|ios-build|ios-core-only|ios-focused|ios-regressions|ios-model-picker|ios-ipad-diagnostic|vision]\n' "$0" >&2; exit 2 ;; esac
+case "$LANE" in all|ios|ios18|ios-terminal|packages|ios-build|ios-core-only|ios-focused|ios-regressions|ios-model-picker|ios-ipad-diagnostic) ;; *) printf 'Usage: %s [all|ios|ios18|ios-terminal|packages|ios-build|ios-core-only|ios-focused|ios-regressions|ios-model-picker|ios-ipad-diagnostic]\n' "$0" >&2; exit 2 ;; esac
 [ "$#" -le 1 ] || { printf 'apple-ci: too many arguments\n' >&2; exit 2; }
 [ "$(uname -s)" = Darwin ] || { printf 'apple-ci: FAIL requires macOS with Xcode\n' >&2; exit 1; }
 for tool in python3 xcodebuild xcrun xcodegen rsync git; do
   command -v "$tool" >/dev/null || { printf 'apple-ci: FAIL missing %s\n' "$tool" >&2; exit 1; }
 done
 # Never silently fall back to the hosted image's newer default compiler.
-if [ "$LANE" = vision ]; then
-  VISION_RUNTIME_VERSION="${PERSONA_VISION_RUNTIME_VERSION:-26.0}"
-  if [ "${GITHUB_ACTIONS:-}" = true ]; then
-    export DEVELOPER_DIR=/Applications/Xcode_26.0.1.app/Contents/Developer
-    VISION_RUNTIME_VERSION=26.0
-  else
-    export DEVELOPER_DIR="${DEVELOPER_DIR:-$(xcode-select -p)}"
-  fi
-elif [ "$LANE" = ios18 ] || [ "$LANE" = ios-terminal ]; then
+if [ "$LANE" = ios18 ] || [ "$LANE" = ios-terminal ]; then
   export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode_26.3.app/Contents/Developer}"
 else
   export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode_26.0.1.app/Contents/Developer}"
 fi
 XCODE_VERSION=$(xcodebuild -version)
 printf '%s\n' "$XCODE_VERSION"
-if [ "$LANE" = vision ]; then
-  if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${XCODE_VERSION%%$'\n'*}" != 'Xcode 26.0.1' ]; then
-    printf 'apple-ci: FAIL vision CI requires Xcode 26.0.1\n' >&2; exit 1
-  fi
-elif [ "$LANE" = ios18 ] || [ "$LANE" = ios-terminal ]; then
+if [ "$LANE" = ios18 ] || [ "$LANE" = ios-terminal ]; then
   # A local newer compiler can run the same 18.6 binary checks; CI selects 26.3.
   XCODE_MAJOR=$(sed -n 's/^Xcode \([0-9]*\).*/\1/p' <<< "$XCODE_VERSION")
   [ "${XCODE_MAJOR:-0}" -ge 26 ] || { printf 'apple-ci: FAIL Xcode 26 or newer is required\n' >&2; exit 1; }
@@ -132,16 +120,11 @@ PY
 # These are explicitly public synthetic values; persona_config never opens the
 # developer's config. DEVELOPER_DIR already selected above wins in its env helper.
 export PERSONA_META_WEARABLES=NO
-# The whole project, with the watch app and the share extension (apple/lean-dev-build.yml is sim.sh's alone).
-unset PERSONA_LEAN_DEV_BUILD
 ci_run 'Stage resolved packages for Meta configuration' 60 python3 "$CI_ROOT/scripts/ci/apple_resolved.py" \
   --tracked "$CI_ROOT/apple/Packages/PersonaSSH/Package.resolved" \
   --staged "$SOURCE/apple/Packages/PersonaSSH/Package.resolved" \
   --meta "$PERSONA_META_WEARABLES" --evidence "$DIAGNOSTICS/resolved-variant.txt"
-if [ "$LANE" = vision ]; then
-  ci_run 'Build PersonaCore before visionOS package resolution' 1200 "$SOURCE/native/app-core/scripts/build-apple.sh" --simulator
-  ci_run 'Build PersonaTerminalVT before visionOS package resolution' 1200 "$SOURCE/native/terminal-vt/scripts/build-apple.sh" --simulator
-elif [ "$LANE" = ios18 ] || [ "$LANE" = ios-terminal ]; then
+if [ "$LANE" = ios18 ] || [ "$LANE" = ios-terminal ]; then
   ci_run 'Build PersonaCore for the simulator' 1200 "$SOURCE/native/app-core/scripts/build-apple.sh" --simulator
   ci_run 'Build PersonaTerminalVT for the simulator' 1200 "$SOURCE/native/terminal-vt/scripts/build-apple.sh" --simulator
 else
@@ -161,59 +144,6 @@ XCODE=(xcodebuild -project "$PROJECT" -configuration Debug -clonedSourcePackages
 resolve() {
   ci_run "Resolve Swift packages ($1)" 900 "${XCODE[@]}" -scheme "$1" -resolvePackageDependencies
 }
-
-if [ "$LANE" = vision ]; then
-  runtimes="$OUTPUT/runtimes-visionOS-before.json"
-  ci_run 'List visionOS simulator runtimes' 120 bash -c 'xcrun simctl list runtimes -j > "$1"' -- "$runtimes"
-  if ! vision_selection=$(python3 "$CI_ROOT/scripts/ci/apple_runtime.py" "$runtimes" --platform visionOS --version "$VISION_RUNTIME_VERSION" --include-device); then
-    [ "${GITHUB_ACTIONS:-}" = true ] || exit 1
-    ci_run 'Download matching visionOS 26.0 simulator runtime' 1220 python3 "$CI_ROOT/scripts/ci/apple_runtime.py" --platform visionOS --download
-    runtimes="$OUTPUT/runtimes-visionOS-after.json"
-    ci_run 'List downloaded visionOS simulator runtimes' 120 bash -c 'xcrun simctl list runtimes -j > "$1"' -- "$runtimes"
-    vision_selection=$(python3 "$CI_ROOT/scripts/ci/apple_runtime.py" "$runtimes" --platform visionOS --include-device)
-  fi
-  read -r vision_runtime vision_device <<< "$vision_selection"
-  resolve PersonaVision
-  ci_run 'Build PersonaVision and embedded extensions' 1800 "${XCODE[@]}" -scheme PersonaVision \
-    -destination 'generic/platform=visionOS Simulator' -derivedDataPath "$OUTPUT/vision" ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES \
-    -resultBundlePath "$OUTPUT/vision-build.xcresult" -disableAutomaticPackageResolution \
-    "${TEST_SIGNING[@]}" build 2>&1 | tee "$OUTPUT/vision-build.log"
-  app="$OUTPUT/vision/Build/Products/Debug-xrsimulator/Persona.app"
-  ci_run 'No CallKit in the visionOS build' 300 python3 "$CI_ROOT/scripts/release/check_no_callkit.py" "$app"
-  SIM_STARTED=1
-  ci_run 'Create owned Vision Pro simulator' 120 xcrun simctl create "$SIM_NAME" \
-    "$vision_device" "$vision_runtime" | tee "$OUTPUT/vision-simulator.log"
-  SIM=$(simulator_udid "$OUTPUT/vision-simulator.log")
-  ci_run 'Boot Vision Pro simulator' 120 xcrun simctl boot "$SIM" 2>&1 | tee -a "$OUTPUT/vision-simulator.log"
-  ci_run 'Wait for Vision Pro boot' 600 xcrun simctl bootstatus "$SIM" 2>&1 | tee -a "$OUTPUT/vision-simulator.log"
-  if ! ci_run 'Install PersonaVision' 300 xcrun simctl install "$SIM" "$app"; then
-    ci_run 'Retry PersonaVision installation' 300 xcrun simctl install "$SIM" "$app"
-  fi
-  bundle_id=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
-  ci_run 'Launch PersonaVision in demo mode' 300 xcrun simctl launch "$SIM" "$bundle_id" \
-    -openWelcome YES -demo.on YES 2>&1 | tee "$OUTPUT/vision-launch.log"
-  vision_pid=$(awk -v bundle="$bundle_id:" '$1 == bundle && $2 ~ /^[0-9]+$/ { print $2 }' "$OUTPUT/vision-launch.log")
-  [[ "$vision_pid" =~ ^[1-9][0-9]*$ ]] || { printf 'apple-ci: FAIL vision launch returned no app PID\n' >&2; exit 1; }
-  ci_run 'Allow the Vision Pro launch scene to settle' 30 sleep 15
-  ci_run 'Capture Vision Pro framebuffer' 120 xcrun simctl io "$SIM" screenshot "$OUTPUT/vision-demo.png"
-  test -s "$OUTPUT/vision-demo.png"
-  case "$(ps -p "$vision_pid" -o comm=)" in
-    */Persona.app/Persona) ;;
-    *) printf 'apple-ci: FAIL PersonaVision did not stay running through capture\n' >&2; exit 1 ;;
-  esac
-  if [ "$DIAGNOSTICS" != "$OUTPUT" ]; then
-    mkdir -p "$DIAGNOSTICS"
-    cp "$OUTPUT/vision-demo.png" "$DIAGNOSTICS/vision-demo.png"
-  fi
-  if [ "${PERSONA_TEST_VISION_PAIRING:-0}" = 1 ] || [ -n "${PERSONA_VISION_JOURNEY:-}" ]; then
-    cleanup_device "$SIM" "$SIM_NAME" "$SIM_STARTED"
-    SIM=""
-    SIM_STARTED=0
-    source "$CI_ROOT/scripts/ci/vision_pairing.sh"
-    vision_pairing
-  fi
-  exit 0
-fi
 
 result() {
   local name="$1" device="$2"; shift 2
@@ -242,7 +172,7 @@ if [ "$LANE" = all ] || [ "$LANE" = ios ] || [ "$LANE" = packages ]; then
   ci_run 'PersonaSSH native tunnel integration tests' 900 env PERSONA_SSH_TRACE="$OUTPUT/native-ssh-trace.log" xcrun swift test --package-path "$SOURCE/apple/Packages/PersonaSSH" --scratch-path "$SPM/PersonaSSH"
   ci_run 'PersonaCore strict-concurrency tests and C-binding fixture replay' 900 xcrun swift test --package-path "$SOURCE/apple/Packages/PersonaCore" --scratch-path "$SPM/PersonaCore" -Xswiftc -warnings-as-errors
   ci_run 'PersonaTerminalVT strict-concurrency tests and C-binding fixture replay' 900 xcrun swift test --package-path "$SOURCE/apple/Packages/PersonaTerminalVT" --scratch-path "$SPM/PersonaTerminalVT" -Xswiftc -warnings-as-errors
-  # The wire layer every app target links, the watch and widgets included (#7895). -warnings-as-errors on the command line
+  # The wire layer every app target links, including widgets (#7895). -warnings-as-errors on the command line
   # also applies to a package's dependencies, so PersonaWire builds without warnings for the packages built on it (#12734).
   ci_run 'PersonaWire unit tests' 300 xcrun swift test --package-path "$SOURCE/apple/Packages/PersonaWire" --scratch-path "$SPM/PersonaWire" -Xswiftc -warnings-as-errors
   ci_run 'PersonaIntegrations unit tests' 300 xcrun swift test --package-path "$SOURCE/apple/Packages/PersonaIntegrations" --scratch-path "$SPM/PersonaIntegrations" -Xswiftc -warnings-as-errors
@@ -285,43 +215,29 @@ if [ "$LANE" = all ] || [ "$LANE" = ios ] || [ "$LANE" = packages ]; then
   ci_run 'Blocking calls on the main actor (isolation lint)' 300 "$SPM/IsolationLint/build/release/isolation-lint" --root "$SOURCE" --baseline "$SOURCE/scripts/test/apple_isolation_baseline.json"
 fi
 if [ "$LANE" = all ] || [ "$LANE" = ios ] || [ "$LANE" = ios-build ] || [ "$LANE" = ios-core-only ] || [ "$LANE" = ios-focused ] || [ "$LANE" = ios-regressions ] || [ "$LANE" = ios-model-picker ] || [ "$LANE" = ios-ipad-diagnostic ]; then
-  for sdk in iphoneos iphonesimulator watchos watchsimulator; do
+  for sdk in iphoneos iphonesimulator; do
     ci_run "Require $sdk SDK" 60 xcrun --sdk "$sdk" --show-sdk-version
   done
   # Generic device builds require the matching platform support even when no
   # simulator is created. Keep the pinned runtime preparation in every iOS lane.
-  # Current hosted images omit the Xcode 26.0-compatible iOS/watch runtimes.
-  # Generic device builds validate both platforms for the embedded watch app,
-  # even though SDK lookup succeeds. Prepare both before resolving/building.
-  # The pinned Xcode selects compatible patch runtimes (such as iOS 26.0.1).
-  # Validate 26.0.x explicitly; never substitute a newer minor or compiler.
-  for platform in iOS watchOS; do
-    # This focused lane runs no Watch or device batch, so it prepares only iOS.
-    if [ "$LANE" = ios-model-picker ] && [ "$platform" = watchOS ]; then
-      continue
-    fi
-    runtimes="$OUTPUT/runtimes-$platform-before.json"
-    ci_run "List $platform simulator runtimes" 120 bash -c 'xcrun simctl list runtimes -j > "$1"' -- "$runtimes"
-    if ! runtime=$(python3 "$CI_ROOT/scripts/ci/apple_runtime.py" "$runtimes" --platform "$platform"); then
-      ci_run "Download matching $platform 26.0 simulator runtime" 1200 python3 "$CI_ROOT/scripts/ci/apple_runtime.py" --platform "$platform" --download
-      runtimes="$OUTPUT/runtimes-$platform-after.json"
-      ci_run "List downloaded $platform simulator runtimes" 120 bash -c 'xcrun simctl list runtimes -j > "$1"' -- "$runtimes"
-      runtime=$(python3 "$CI_ROOT/scripts/ci/apple_runtime.py" "$runtimes" --platform "$platform")
-    fi
-    printf 'apple-ci: selected compatible %s runtime %s\n' "$platform" "$runtime"
-    if [ "$platform" = iOS ]; then IOS_RUNTIME="$runtime"; fi
-  done
+  runtimes="$OUTPUT/runtimes-iOS-before.json"
+  ci_run 'List iOS simulator runtimes' 120 bash -c 'xcrun simctl list runtimes -j > "$1"' -- "$runtimes"
+  if ! IOS_RUNTIME=$(python3 "$CI_ROOT/scripts/ci/apple_runtime.py" "$runtimes" --platform iOS); then
+    ci_run 'Download matching iOS 26.0 simulator runtime' 1200 python3 "$CI_ROOT/scripts/ci/apple_runtime.py" --platform iOS --download
+    runtimes="$OUTPUT/runtimes-iOS-after.json"
+    ci_run 'List downloaded iOS simulator runtimes' 120 bash -c 'xcrun simctl list runtimes -j > "$1"' -- "$runtimes"
+    IOS_RUNTIME=$(python3 "$CI_ROOT/scripts/ci/apple_runtime.py" "$runtimes" --platform iOS)
+  fi
+  printf 'apple-ci: selected compatible iOS runtime %s\n' "$IOS_RUNTIME"
   resolve Persona
   if [ "$LANE" != ios-model-picker ] && [ "$LANE" != ios-core-only ] && [ "$LANE" != ios ]; then
-  # Generic device builds compile the actual watch/widget/notification/share
-  # dependency graph; do not delete the watch target to accommodate the runner.
   # The ios lane leaves this build to the ios-build lane, which hosted CI runs as its own parallel job: it shares nothing
   # with the simulator test build (another SDK) and took about 27 of the test job's minutes (#11828, as #14496 did for
   # ios-core-only). The local all lane still runs both.
-  ci_run 'Unsigned iOS and embedded watch/extensions build' 2400 "${XCODE[@]}" -scheme Persona \
+  ci_run 'Unsigned iOS and extensions build' 2400 "${XCODE[@]}" -scheme Persona \
     -destination 'generic/platform=iOS' -derivedDataPath "$OUTPUT/ios-device" \
     -disableAutomaticPackageResolution "${UNSIGNED[@]}" build 2>&1 | tee "$OUTPUT/ios-device.log"
-  # Every Mach-O in the device app (extensions, frameworks, the Watch app) and every architecture: none links CallKit,
+  # Every Mach-O in the device app (extensions, frameworks, plug-ins) and every architecture: none links CallKit,
   # weakly or through a package (#9290). Device-only linker flags exist, so the simulator build cannot stand in for it.
   ci_run 'No CallKit in the device build' 300 python3 "$CI_ROOT/scripts/release/check_no_callkit.py" \
     "$OUTPUT/ios-device/Build/Products/Debug-iphoneos/Persona.app"
@@ -336,7 +252,7 @@ if [ "$LANE" = all ] || [ "$LANE" = ios ] || [ "$LANE" = ios-build ] || [ "$LANE
   # The app without its moved feature modules (apple/modules-core-only.yml, #14017; docs/apple/ios.md "Modules"): the
   # core must build with every apple/Modules/<Name> left out. In hosted CI this runs in its own parallel ios-core-only
   # job so the full ios lane stays inside its 120-minute limit (#14496); the local all lane still runs it after the
-  # device build and regenerates the whole project for the tests below. Only the app scheme: the watch and extensions
+  # device build and regenerates the whole project for the tests below. Only the app scheme: the extensions
   # compile no module.
   ci_run 'Generate core-only Apple project' 120 env PERSONA_CORE_ONLY=YES xcodegen generate --spec "$SOURCE/apple/project.yml" --project "$SOURCE/apple"
   ci_run 'Core-only iOS build' 1800 "${XCODE[@]}" -scheme Persona \

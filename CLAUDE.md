@@ -141,7 +141,7 @@ The complete claim, build and verification rules are in that doc; `docs/operatio
 
 ## Build and verify
 
-Run the checks for every affected area. Portable entries are `scripts/ci/server.sh`, `scripts/ci/web.sh`, `scripts/ci/android.sh`,
+Run the checks for every affected area. Portable entries are `scripts/ci/server.sh`, `scripts/ci/web.sh`, [android.sh](https://github.com/nwverse/persona/blob/76c0e8e0ba/scripts/ci/android.sh),
 `scripts/ci/apple.sh`, `scripts/ci/scripts.sh`, `scripts/ci/runtimes.sh`; every change also runs `python3 scripts/privacy_check.py`.
 Docs changes run the path, section, wire and Go-path tests. Exact commands and release gates are in
 [development-workflow.md](docs/operations/development-workflow.md#build-and-verify).
