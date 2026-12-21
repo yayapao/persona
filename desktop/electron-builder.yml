@@ -1,0 +1,42 @@
+appId: com.example.persona.desktop
+productName: Persona
+directories:
+  output: release
+  buildResources: build
+artifactName: Persona-${version}-${os}-${arch}.${ext}
+npmRebuild: false
+afterPack: "./scripts/macos-after-pack.cjs"
+asar: true
+asarUnpack: ["dist/native/**"]
+electronFuses:
+  resetAdHocDarwinSignature: true
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+protocols:
+  - name: Persona
+    schemes: [persona]
+files:
+  - dist/**
+  - package.json
+mac:
+  icon: build/icon.png
+  category: public.app-category.productivity
+  extendInfo:
+    NSMicrophoneUsageDescription: Persona uses the microphone for dictation, calls and recording meetings.
+    NSSpeechRecognitionUsageDescription: Persona uses speech recognition for dictation and meetings.
+  minimumSystemVersion: "15.0"
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  identity: null
+  hardenedRuntime: false
+  notarize: false
+  target:
+    - target: dir
+      arch: [arm64]
+publish: null
+forceCodeSigning: false

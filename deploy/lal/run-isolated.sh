@@ -60,7 +60,7 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
-trap 'exit 0' INT TERM
+trap 'exit 0' HUP INT TERM
 mkdir -p "$HOME_DIR" "$CODEX_HOME_DIR" "$PGSOCK" "$LOGDIR"
 
 isolated python3 -I - "$PORT" "$PGPORT" <<'PY'
@@ -70,6 +70,7 @@ import sys
 for raw in sys.argv[1:]:
     port = int(raw)
     probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
         probe.bind(("127.0.0.1", port))
     except OSError as error:
@@ -112,7 +113,11 @@ export PERSONA_LISTEN="127.0.0.1:$PORT"
 export PERSONA_PUBLIC_URL="http://127.0.0.1:$PORT"
 export PERSONA_LOCAL_NODE=0
 
-isolated "$BIN" hub run >"$LOGDIR/hub.log" 2>&1 &
+# Keep the background PID on the executable itself. Wrapping this through the
+# isolated shell function would make HUB_PID a short-lived shell parent, so
+# cleanup could signal that shell and leave the Hub listening after it returns.
+env "${TOOL_ENV[@]}" HOME="$HOME_DIR" PERSONA_HOME="$HOME_DIR" CODEX_HOME="$CODEX_HOME_DIR" \
+  "$BIN" hub run >"$LOGDIR/hub.log" 2>&1 &
 HUB_PID=$!
 
 base="http://127.0.0.1:$PORT"
