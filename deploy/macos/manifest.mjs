@@ -49,6 +49,7 @@ async function create(args) {
     kind: "persona-macos-private-app",
     product: PRODUCT_NAME,
     bundleId: BUNDLE_ID,
+    userDataDirectory: appInfo.userDataDirectory,
     version: appInfo.version,
     buildVersion: appInfo.buildVersion,
     architecture: appInfo.architecture,
@@ -102,6 +103,9 @@ async function verify(args) {
   const app = join(output, manifest.files.app.path);
   const archive = join(output, manifest.files.archive.path);
   const appInfo = await inspectApp(app, { repoRoot, expectedVersion: manifest.version, signing: "ad-hoc" });
+  if (manifest.userDataDirectory !== appInfo.userDataDirectory) {
+    throw new Error("manifest Electron userData directory does not match the packaged app");
+  }
   if (appInfo.desktopBridgeVersion !== BRIDGE_VERSION || manifest.desktopBridgeVersion !== BRIDGE_VERSION) {
     throw new Error("manifest desktop bridge version mismatch");
   }

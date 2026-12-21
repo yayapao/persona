@@ -35,22 +35,20 @@ require_absolute "CODEX_HOME" "$CODEX_HOME_DIR"
 HOME_DIR="$("$TOOL_NODE" -e 'process.stdout.write(require("node:path").resolve(process.argv[1]))' "$HOME_DIR")"
 CODEX_HOME_DIR="$("$TOOL_NODE" -e 'process.stdout.write(require("node:path").resolve(process.argv[1]))' "$CODEX_HOME_DIR")"
 TARGET="$APPS_DIR/Persona.app"
-PROFILE="$HOME_DIR/Library/Application Support/Persona"
+PROFILE_NAME="$(electron_user_data_directory)"
+PROFILE="$HOME_DIR/Library/Application Support/$PROFILE_NAME"
 PREFERENCES="$HOME_DIR/Library/Preferences/com.example.persona.desktop.plist"
 HOOKS="$CODEX_HOME_DIR/hooks.json"
 OLD_APP="$BACKUP/app/Persona.app"
 
 [[ -d "$BACKUP" && -d "$OLD_APP" ]] || die "backup does not contain an App bundle"
+PROFILE_METADATA="$(profile_metadata "$PROFILE")"
+require_profile_directory "$PROFILE" "$PROFILE_NAME" "$PROFILE_METADATA"
 validate_backup_location "$BACKUP" "$TARGET" "$PROFILE" "$CODEX_HOME_DIR"
-"$TOOL_NODE" "$MACOS_DIR/state.mjs" compare "$BACKUP/backup.json" \
-  --path app="$OLD_APP" --path profile="$BACKUP/profile/Persona" \
-  --path preferences="$BACKUP/preferences/com.example.persona.desktop.plist" \
-  --path codexHooks="$BACKUP/hooks/hooks.json"
-
-BACKUP_BUNDLE="$("$TOOL_NODE" -e 'const s=require(process.argv[1]);process.stdout.write(s.meta?.bundleId??"")' "$BACKUP/backup.json")"
-[[ "$BACKUP_BUNDLE" == com.example.persona.desktop ]] || die "backup bundle identity is invalid"
-[[ "$(app_bundle_id "$OLD_APP")" == com.example.persona.desktop ]] || die "backed-up app bundle identity is invalid"
-"$TOOL_NODE" "$MACOS_DIR/verify.mjs" --static --app "$OLD_APP" --signing valid >/dev/null
+[[ -d "$BACKUP/profile/$PROFILE_NAME" ]] \
+  || die "backup does not contain the expected Electron userData directory '$PROFILE_NAME'"
+"$TOOL_NODE" "$MACOS_DIR/verify.mjs" --static --app "$OLD_APP" --signing valid \
+  --backup-dir "$BACKUP" >/dev/null
 [[ -d "$TARGET" ]] || die "current Persona.app was not found at $TARGET"
 [[ "$(app_bundle_id "$TARGET")" == com.example.persona.desktop ]] \
   || die "current app does not use bundle identifier com.example.persona.desktop"
@@ -60,6 +58,7 @@ if ((!APPLY)); then
   printf 'backup: %s\n' "$BACKUP"
   printf 'target: %s\n' "$TARGET"
   printf 'restore: %s\n' "$OLD_APP"
+  printf 'profile: %s (metadata: %s; protected; remains in place)\n' "$PROFILE" "$PROFILE_METADATA"
   printf 'running: %s\n' "$([[ -n "$(app_pids "$TARGET")" ]] && echo yes || echo no)"
   printf 'protected data: Electron profile, Preferences and Codex hooks remain in place; rollback restores only Persona.app\n'
   printf 'apply: quit Persona normally and atomically swap the verified App; verification failures restore the current App\n'
@@ -67,6 +66,7 @@ if ((!APPLY)); then
 fi
 
 quit_app_normally "$TARGET"
+require_profile_directory "$PROFILE" "$PROFILE_NAME" "$(profile_metadata "$PROFILE")"
 
 RUN_TMP="$(mktemp -d "${TMPDIR:-/tmp}/persona-macos-rollback.XXXXXX")"
 STAGE="$APPS_DIR/.Persona.app.rollback.$$"

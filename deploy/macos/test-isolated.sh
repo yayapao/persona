@@ -76,6 +76,13 @@ bash "$MACOS_DIR/build-app.sh" --commit "$HEAD" --output "$PACKAGE" >/dev/null
 for required in Persona.app manifest.json SHA256SUMS Persona.app.sha256; do
   [[ -e "$PACKAGE/$required" ]] || die "build output is missing $required"
 done
+"$TOOL_NODE" - "$PACKAGE/manifest.json" <<'NODE'
+const fs = require("node:fs");
+const manifest = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+if (manifest.userDataDirectory !== "persona-desktop") {
+  throw new Error("build manifest did not record the Electron userData directory contract");
+}
+NODE
 ZIP="$(find "$PACKAGE" -maxdepth 1 -type f -name 'Persona-*-mac-arm64.zip' -print -quit)"
 [[ -f "$ZIP" ]] || die "build output is missing the arm64 ZIP"
 
@@ -113,6 +120,10 @@ for (const name of ["bundleId", "version", "signature", "arm64", "desktopBridge"
   "updateDisabledByDefault", "sourceBundleIdMatches", "sourceVersionMatches"]) {
   if (report.checks[name] !== true) throw new Error(`verification check missing: ${name}`);
 }
+if (report.profile.userDataDirectory !== "persona-desktop") throw new Error("verification did not use persona-desktop");
+if (report.profile.existingProfile !== false || report.profile.profileKind !== "missing") {
+  throw new Error("verification did not report the missing expected profile explicitly");
+}
 if (report.manualAcceptance.length !== 6) throw new Error("manual acceptance checklist is incomplete");
 NODE
 
@@ -128,18 +139,52 @@ OLD_APP="$TEST_ROOT/apps/Persona.app"
 /usr/bin/ditto "$PACKAGE/Persona.app" "$OLD_APP"
 printf 'legacy app fixture\n' > "$OLD_APP/Contents/Resources/legacy-fixture.txt"
 /usr/bin/codesign --force --deep --sign - "$OLD_APP" >/dev/null 2>&1
-PROFILE="$HOME/Library/Application Support/Persona"
+PROFILE_NAME="$("$TOOL_NODE" "$MACOS_DIR/profile.mjs" name "$REPO_ROOT")"
+[[ "$PROFILE_NAME" == persona-desktop ]] || die "desktop package no longer maps to persona-desktop"
+PROFILE="$HOME/Library/Application Support/$PROFILE_NAME"
+WRONG_PROFILE="$HOME/Library/Application Support/Persona"
 PREFERENCES="$HOME/Library/Preferences/com.example.persona.desktop.plist"
 HOOKS="$CODEX_HOME/hooks.json"
-mkdir -p "$PROFILE" "$(dirname "$PREFERENCES")" "$(dirname "$HOOKS")"
-printf 'synthetic existing profile\n' > "$PROFILE/profile.txt"
+mkdir -p "$(dirname "$PROFILE")" "$WRONG_PROFILE" "$(dirname "$PREFERENCES")" "$(dirname "$HOOKS")"
+printf 'wrong Persona directory must not be used\n' > "$WRONG_PROFILE/wrong-profile.txt"
 printf 'synthetic preferences\n' > "$PREFERENCES"
 printf '{"synthetic":"hooks"}\n' > "$HOOKS"
+
+if bash "$MACOS_DIR/install.sh" --package "$PACKAGE" --backup-dir "$TEST_ROOT/missing-profile-backup" \
+  --applications-dir "$TEST_ROOT/apps" >"$TEST_ROOT/missing-profile-dry-run.txt" \
+  2>"$TEST_ROOT/missing-profile-dry-run.err"; then
+  die "install dry-run accepted a missing persona-desktop profile"
+fi
+grep -Fq "expected Electron userData directory '$PROFILE_NAME'" "$TEST_ROOT/missing-profile-dry-run.err"
+if bash "$MACOS_DIR/install.sh" --package "$PACKAGE" --backup-dir "$TEST_ROOT/missing-profile-backup" \
+  --applications-dir "$TEST_ROOT/apps" --apply >/dev/null 2>&1; then
+  die "install apply accepted a missing persona-desktop profile"
+fi
+[[ ! -e "$PROFILE" && ! -e "$TEST_ROOT/missing-profile-backup" ]]
+[[ -f "$WRONG_PROFILE/wrong-profile.txt" && -f "$OLD_APP/Contents/Resources/legacy-fixture.txt" ]]
+
+mkdir -p "$PROFILE/nested"
+printf 'synthetic existing profile\n' > "$PROFILE/profile.txt"
+printf 'synthetic nested profile data\n' > "$PROFILE/nested/state.json"
 
 bash "$MACOS_DIR/install.sh" --package "$PACKAGE" --backup-dir "$TEST_ROOT/dry-backup" \
   --applications-dir "$TEST_ROOT/apps" > "$TEST_ROOT/install-dry-run.txt"
 [[ "$(<"$TEST_ROOT/install-dry-run.txt")" == *"mode: dry-run"* ]]
+[[ "$(<"$TEST_ROOT/install-dry-run.txt")" == *"profile: $PROFILE (metadata: directory:"* ]]
+[[ "$(<"$TEST_ROOT/install-dry-run.txt")" != *"profile: $WRONG_PROFILE"* ]]
 [[ ! -e "$TEST_ROOT/dry-backup" && -f "$OLD_APP/Contents/Resources/legacy-fixture.txt" ]]
+bash "$MACOS_DIR/verify.sh" --static --app "$PACKAGE/Persona.app" \
+  --report "$TEST_ROOT/profile-verification.json" >/dev/null
+"$TOOL_NODE" - "$TEST_ROOT/profile-verification.json" <<'NODE'
+const fs = require("node:fs");
+const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+if (report.profile.userDataDirectory !== "persona-desktop"
+  || report.profile.existingProfile !== true
+  || report.profile.profileKind !== "directory"
+  || report.profile.profileMode !== "0700") {
+  throw new Error("verification did not inspect the persona-desktop directory metadata");
+}
+NODE
 if bash "$MACOS_DIR/install.sh" --package "$PACKAGE" --applications-dir "$TEST_ROOT/apps" \
   --apply >/dev/null 2>&1; then
   die "install applied without an explicit backup directory"
@@ -157,6 +202,10 @@ if PERSONA_MAC_INJECT_FAILURE_AFTER_SWAP=1 bash "$MACOS_DIR/install.sh" --packag
 fi
 [[ -f "$OLD_APP/Contents/Resources/legacy-fixture.txt" ]]
 [[ -f "$TEST_ROOT/failure-backup/app/Persona.app/Contents/Resources/legacy-fixture.txt" ]]
+[[ -f "$TEST_ROOT/failure-backup/profile/$PROFILE_NAME/profile.txt" ]]
+[[ -f "$TEST_ROOT/failure-backup/profile/$PROFILE_NAME/nested/state.json" ]]
+[[ ! -e "$TEST_ROOT/failure-backup/profile/Persona" ]]
+[[ ! -e "$TEST_ROOT/failure-backup/profile/$PROFILE_NAME/wrong-profile.txt" ]]
 [[ -z "$(find "$TEST_ROOT/apps" -maxdepth 1 -name '.Persona.app.install.*' -print -quit)" ]]
 
 echo '[macos-test] apply install, backup completeness and data preservation'
@@ -170,9 +219,26 @@ bash "$MACOS_DIR/install.sh" --package "$PACKAGE" --backup-dir "$BACKUP" \
 "$TOOL_NODE" "$MACOS_DIR/state.mjs" compare "$TEST_ROOT/protected-before-install.json" \
   --path profile="$PROFILE" --path preferences="$PREFERENCES" --path codexHooks="$HOOKS"
 "$TOOL_NODE" "$MACOS_DIR/state.mjs" compare "$BACKUP/backup.json" \
-  --path app="$BACKUP/app/Persona.app" --path profile="$BACKUP/profile/Persona" \
+  --path app="$BACKUP/app/Persona.app" --path profile="$BACKUP/profile/$PROFILE_NAME" \
   --path preferences="$BACKUP/preferences/com.example.persona.desktop.plist" \
   --path codexHooks="$BACKUP/hooks/hooks.json"
+[[ -f "$BACKUP/profile/$PROFILE_NAME/profile.txt" ]]
+[[ -f "$BACKUP/profile/$PROFILE_NAME/nested/state.json" ]]
+[[ ! -e "$BACKUP/profile/Persona" && ! -e "$BACKUP/profile/$PROFILE_NAME/wrong-profile.txt" ]]
+[[ -f "$WRONG_PROFILE/wrong-profile.txt" ]]
+"$TOOL_NODE" - "$BACKUP/backup.json" "$BACKUP/install-verification.json" <<'NODE'
+const fs = require("node:fs");
+const snapshot = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const report = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+if (snapshot.meta?.userDataDirectory !== "persona-desktop" || snapshot.entries?.profile?.kind !== "directory") {
+  throw new Error("backup metadata does not identify the complete persona-desktop profile");
+}
+if (report.profile?.backupProfileComplete !== true
+  || report.profile?.backupUserDataMatches !== true
+  || report.profile?.backupBundleMatches !== true) {
+  throw new Error("install verification did not validate the persona-desktop backup contract");
+}
+NODE
 
 echo '[macos-test] rollback restores the old App without losing post-switch data'
 printf 'created after switch\n' > "$PROFILE/new-after-switch.txt"
@@ -183,7 +249,17 @@ printf '\n' >> "$HOOKS"
 bash "$MACOS_DIR/rollback.sh" --backup-dir "$BACKUP" --applications-dir "$TEST_ROOT/apps" \
   > "$TEST_ROOT/rollback-dry-run.txt"
 [[ "$(<"$TEST_ROOT/rollback-dry-run.txt")" == *"restores only Persona.app"* ]]
+[[ "$(<"$TEST_ROOT/rollback-dry-run.txt")" == *"profile: $PROFILE (metadata: directory:"* ]]
+[[ "$(<"$TEST_ROOT/rollback-dry-run.txt")" != *"profile: $WRONG_PROFILE"* ]]
 [[ ! -e "$OLD_APP/Contents/Resources/legacy-fixture.txt" ]]
+mv "$PROFILE" "$TEST_ROOT/profile-temporarily-away"
+if bash "$MACOS_DIR/rollback.sh" --backup-dir "$BACKUP" --applications-dir "$TEST_ROOT/apps" \
+  >/dev/null 2>"$TEST_ROOT/missing-profile-rollback.err"; then
+  die "rollback accepted a missing persona-desktop profile"
+fi
+grep -Fq "expected Electron userData directory '$PROFILE_NAME'" "$TEST_ROOT/missing-profile-rollback.err"
+mv "$TEST_ROOT/profile-temporarily-away" "$PROFILE"
+[[ -f "$PROFILE/new-after-switch.txt" ]]
 if PERSONA_MAC_INJECT_FAILURE_AFTER_SWAP=1 bash "$MACOS_DIR/rollback.sh" \
   --backup-dir "$BACKUP" --applications-dir "$TEST_ROOT/apps" --apply >/dev/null 2>&1; then
   die "injected post-swap rollback failure did not fail"
@@ -197,6 +273,19 @@ bash "$MACOS_DIR/rollback.sh" --backup-dir "$BACKUP" --applications-dir "$TEST_R
 [[ -f "$OLD_APP/Contents/Resources/legacy-fixture.txt" ]]
 "$TOOL_NODE" "$MACOS_DIR/state.mjs" compare "$TEST_ROOT/protected-after-switch.json" \
   --path profile="$PROFILE" --path preferences="$PREFERENCES" --path codexHooks="$HOOKS"
+[[ -f "$PROFILE/new-after-switch.txt" && ! -e "$PROFILE/wrong-profile.txt" ]]
+[[ -f "$WRONG_PROFILE/wrong-profile.txt" ]]
 [[ -f "$BACKUP/install-verification.json" && -f "$BACKUP/rollback-verification.json" ]]
+
+mv "$BACKUP/profile/$PROFILE_NAME" "$BACKUP/profile/Persona"
+if bash "$MACOS_DIR/verify.sh" --static --app "$PACKAGE/Persona.app" --backup-dir "$BACKUP" \
+  >/dev/null 2>&1; then
+  die "verification accepted a backup using the wrong Persona profile directory"
+fi
+if bash "$MACOS_DIR/rollback.sh" --backup-dir "$BACKUP" --applications-dir "$TEST_ROOT/apps" \
+  >/dev/null 2>&1; then
+  die "rollback accepted a backup using the wrong Persona profile directory"
+fi
+mv "$BACKUP/profile/Persona" "$BACKUP/profile/$PROFILE_NAME"
 
 echo '[macos-test] passed'

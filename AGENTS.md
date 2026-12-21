@@ -55,7 +55,7 @@ bash deploy/lal/clean-isolated.sh
 
 LAL 配置在 `.lal.json`。它只允许上述本机隔离入口，不得添加 `releaseCommand`、真实凭据、生产数据目录或线上端口，也不得接管官方 release 流程。
 
-macOS 私有 App 的构建、安装、回滚和验证入口都在 `deploy/macos/`。它只生成 arm64、无 Developer ID 的本机包，固定 bundle ID `com.example.persona.desktop`，不得带更新 feed 或连接 nwverse 上游更新源，自动更新默认关闭。构建要求干净工作树和显式完整提交；安装默认 dry-run，只有 `--apply` 与仓库外 `--backup-dir` 同时存在时才替换 `/Applications/Persona.app`。安装和回滚只原子切换 App bundle，不得还原或覆盖 Electron profile、Preferences、Codex hooks，也不得触碰 `~/.persona`、服务二进制或 LaunchAgents。
+macOS 私有 App 的构建、安装、回滚和验证入口都在 `deploy/macos/`。它只生成 arm64、无 Developer ID 的本机包，固定 bundle ID `com.example.persona.desktop`，不得带更新 feed 或连接 nwverse 上游更新源，自动更新默认关闭。真实 Electron userData 目录固定为 `~/Library/Application Support/persona-desktop`，由桌面包元数据推导；不得通过改名、`app.setName` 或 `app.setPath` 把它迁移到显示名 `Persona`。构建要求干净工作树和显式完整提交；安装默认 dry-run，只有 `--apply` 与仓库外 `--backup-dir` 同时存在时才替换 `/Applications/Persona.app`。安装和回滚只原子切换 App bundle，不得还原或覆盖 Electron profile、Preferences、Codex hooks，也不得触碰 `~/.persona`、服务二进制或 LaunchAgents。
 
 ## 验证规则
 

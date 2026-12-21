@@ -43,6 +43,40 @@ require_absolute() {
   [[ "$value" == /* ]] || die "$name must be an absolute path"
 }
 
+electron_user_data_directory() {
+  "$TOOL_NODE" "$MACOS_DIR/profile.mjs" name "$REPO_ROOT"
+}
+
+profile_metadata() {
+  local profile="$1"
+  "$TOOL_NODE" - "$profile" <<'NODE'
+const fs = require("node:fs");
+const profile = process.argv[2];
+try {
+  const info = fs.lstatSync(profile);
+  const mode = (info.mode & 0o7777).toString(8).padStart(4, "0");
+  const kind = info.isDirectory() ? "directory"
+    : info.isSymbolicLink() ? "symlink"
+      : info.isFile() ? "file" : "other";
+  process.stdout.write(`${kind}:${mode}`);
+} catch (error) {
+  if (error.code === "ENOENT") process.stdout.write("missing:-");
+  else {
+    console.error(`Electron userData metadata could not be read: ${error.code ?? "unknown error"}`);
+    process.exit(1);
+  }
+}
+NODE
+}
+
+require_profile_directory() {
+  local profile="$1"
+  local expected_name="$2"
+  local metadata="$3"
+  [[ "$metadata" == directory:* ]] \
+    || die "expected Electron userData directory '$expected_name' is $metadata at $profile; refusing to continue because the actual profile cannot be backed up or protected safely"
+}
+
 validate_backup_location() {
   local backup="$1"
   local target="$2"

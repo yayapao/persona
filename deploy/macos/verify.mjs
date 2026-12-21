@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { access, readFile, writeFile } from "node:fs/promises";
+import { lstat, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BUNDLE_ID, inspectApp } from "./lib.mjs";
+import { BUNDLE_ID, inspectApp, run } from "./lib.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(scriptDir, "..", "..");
@@ -23,12 +23,18 @@ function parse(argv) {
   return out;
 }
 
-async function exists(path) {
+async function pathState(path) {
   try {
-    await access(path);
-    return true;
-  } catch {
-    return false;
+    const info = await lstat(path);
+    return {
+      kind: info.isDirectory() ? "directory"
+        : info.isSymbolicLink() ? "symlink"
+          : info.isFile() ? "file" : "other",
+      mode: (info.mode & 0o7777).toString(8).padStart(4, "0"),
+    };
+  } catch (error) {
+    if (error.code === "ENOENT") return { kind: "missing", mode: null };
+    throw error;
   }
 }
 
@@ -69,27 +75,59 @@ const app = await inspectApp(appPath, {
 const home = process.env.HOME;
 if (!home || !home.startsWith("/")) throw new Error("HOME must be an absolute path");
 const codexHome = process.env.CODEX_HOME ?? join(home, ".codex");
-const profilePath = join(home, "Library", "Application Support", "Persona");
+const profileDirectory = app.userDataDirectory;
+const profilePath = join(home, "Library", "Application Support", profileDirectory);
 const preferencesPath = join(home, "Library", "Preferences", `${BUNDLE_ID}.plist`);
 const hooksPath = join(codexHome, "hooks.json");
+const profileState = await pathState(profilePath);
+const preferencesState = await pathState(preferencesPath);
+const hooksState = await pathState(hooksPath);
 
-let profileCompatible = true;
+const profileContractErrors = [];
 let backupMetadata = null;
+let backupSnapshot = null;
+let backupProfileState = null;
+let backupPath = null;
 const backupDir = args.values.get("--backup-dir");
 if (backupDir) {
-  const snapshot = JSON.parse(await readFile(resolve(backupDir, "backup.json"), "utf8"));
-  backupMetadata = snapshot.meta ?? {};
-  if (backupMetadata.bundleId !== app.bundleId) profileCompatible = false;
+  const backupRoot = resolve(backupDir);
+  backupPath = join(backupRoot, "backup.json");
+  backupSnapshot = JSON.parse(await readFile(backupPath, "utf8"));
+  backupMetadata = backupSnapshot.meta ?? {};
+  backupProfileState = await pathState(join(backupRoot, "profile", profileDirectory));
+  if (backupMetadata.bundleId !== app.bundleId) profileContractErrors.push("backup bundle identifier differs");
+  if (backupMetadata.userDataDirectory !== profileDirectory) {
+    profileContractErrors.push(`backup Electron userData directory is not ${profileDirectory}`);
+  }
+  if (backupSnapshot.entries?.profile?.kind !== "directory" || backupProfileState.kind !== "directory") {
+    profileContractErrors.push("backup does not contain a complete Electron userData directory");
+  }
   for (const name of ["app", "profile", "preferences", "codexHooks"]) {
-    if (!(name in (snapshot.entries ?? {}))) profileCompatible = false;
+    if (!(name in (backupSnapshot.entries ?? {}))) profileContractErrors.push(`backup is missing ${name}`);
   }
 }
 const previousApp = args.values.get("--previous-app");
 if (previousApp) {
   const previous = await inspectApp(previousApp, { repoRoot, signing: "valid", requirePrivatePolicy: false });
-  if (previous.bundleId !== app.bundleId) profileCompatible = false;
+  if (previous.bundleId !== app.bundleId) profileContractErrors.push("previous app bundle identifier differs");
+  if (previous.userDataDirectory !== profileDirectory) {
+    profileContractErrors.push("previous app Electron userData directory differs");
+  }
 }
-if (!profileCompatible) throw new Error("the old and new app do not preserve the bundle/profile contract");
+const profileCompatible = profileContractErrors.length === 0;
+if (!profileCompatible) {
+  throw new Error(`the old and new app do not preserve the bundle/profile contract: ${profileContractErrors.join("; ")}`);
+}
+if (backupPath) {
+  const backupRoot = dirname(backupPath);
+  run(process.execPath, [
+    join(scriptDir, "state.mjs"), "compare", backupPath,
+    "--path", `app=${join(backupRoot, "app", "Persona.app")}`,
+    "--path", `profile=${join(backupRoot, "profile", profileDirectory)}`,
+    "--path", `preferences=${join(backupRoot, "preferences", `${BUNDLE_ID}.plist`)}`,
+    "--path", `codexHooks=${join(backupRoot, "hooks", "hooks.json")}`,
+  ], { label: "backup state compare" });
+}
 
 let hubReachable = null;
 if (args.values.has("--hub-url")) {
@@ -138,12 +176,18 @@ const report = {
   },
   checks,
   profile: {
-    productDirectory: "Persona",
+    userDataDirectory: profileDirectory,
     preferencesDomain: BUNDLE_ID,
-    existingProfile: await exists(profilePath),
-    existingPreferences: await exists(preferencesPath),
-    existingCodexHooks: await exists(hooksPath),
-    backupBundleMatches: backupMetadata?.bundleId === BUNDLE_ID,
+    existingProfile: profileState.kind === "directory",
+    profileKind: profileState.kind,
+    profileMode: profileState.mode,
+    existingPreferences: preferencesState.kind !== "missing",
+    existingCodexHooks: hooksState.kind !== "missing",
+    backupBundleMatches: backupSnapshot ? backupMetadata.bundleId === BUNDLE_ID : null,
+    backupProfileComplete: backupSnapshot
+      ? backupSnapshot.entries?.profile?.kind === "directory" && backupProfileState?.kind === "directory"
+      : null,
+    backupUserDataMatches: backupSnapshot ? backupMetadata.userDataDirectory === profileDirectory : null,
   },
   manualAcceptance: [
     "Launch Persona and confirm the Hub page appears in the main window with the existing sign-in/profile.",

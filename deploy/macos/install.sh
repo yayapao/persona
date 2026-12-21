@@ -37,7 +37,8 @@ require_absolute "CODEX_HOME" "$CODEX_HOME_DIR"
 HOME_DIR="$("$TOOL_NODE" -e 'process.stdout.write(require("node:path").resolve(process.argv[1]))' "$HOME_DIR")"
 CODEX_HOME_DIR="$("$TOOL_NODE" -e 'process.stdout.write(require("node:path").resolve(process.argv[1]))' "$CODEX_HOME_DIR")"
 TARGET="$APPS_DIR/Persona.app"
-PROFILE="$HOME_DIR/Library/Application Support/Persona"
+PROFILE_NAME="$(electron_user_data_directory)"
+PROFILE="$HOME_DIR/Library/Application Support/$PROFILE_NAME"
 PREFERENCES="$HOME_DIR/Library/Preferences/com.example.persona.desktop.plist"
 HOOKS="$CODEX_HOME_DIR/hooks.json"
 
@@ -46,6 +47,8 @@ HOOKS="$CODEX_HOME_DIR/hooks.json"
 [[ -d "$TARGET" ]] || die "existing Persona.app was not found at $TARGET; this installer only performs replacements"
 [[ "$(app_bundle_id "$TARGET")" == com.example.persona.desktop ]] \
   || die "existing app does not use bundle identifier com.example.persona.desktop"
+PROFILE_METADATA="$(profile_metadata "$PROFILE")"
+require_profile_directory "$PROFILE" "$PROFILE_NAME" "$PROFILE_METADATA"
 
 if [[ -n "$BACKUP" ]]; then
   require_absolute "--backup-dir" "$BACKUP"
@@ -63,7 +66,7 @@ else
   printf 'package: %s\n' "$PACKAGE"
   printf 'target: %s\n' "$TARGET"
   printf 'backup: %s\n' "${BACKUP:-<required with --apply>}"
-  printf 'profile: %s (backup only; never overwritten)\n' "$PROFILE"
+  printf 'profile: %s (metadata: %s; backup only; never overwritten)\n' "$PROFILE" "$PROFILE_METADATA"
   printf 'preferences: %s (backup only; never overwritten)\n' "$PREFERENCES"
   printf 'codex hooks: %s (backup only; never overwritten)\n' "$HOOKS"
   printf 'running: %s\n' "$([[ -n "$(app_pids "$TARGET")" ]] && echo yes || echo no)"
@@ -73,6 +76,7 @@ else
 fi
 
 quit_app_normally "$TARGET"
+require_profile_directory "$PROFILE" "$PROFILE_NAME" "$(profile_metadata "$PROFILE")"
 
 RUN_TMP="$(mktemp -d "${TMPDIR:-/tmp}/persona-macos-install.XXXXXX")"
 BACKUP_STAGE=""
@@ -113,9 +117,9 @@ BACKUP_STAGE="$BACKUP.staging.$$"
 [[ ! -e "$BACKUP_STAGE" ]] || die "backup staging path already exists"
 mkdir -p "$BACKUP_STAGE/app" "$BACKUP_STAGE/profile" "$BACKUP_STAGE/preferences" "$BACKUP_STAGE/hooks"
 /usr/bin/ditto "$TARGET" "$BACKUP_STAGE/app/Persona.app"
-if [[ -e "$PROFILE" || -L "$PROFILE" ]]; then
-  /bin/cp -pRP "$PROFILE" "$BACKUP_STAGE/profile/Persona"
-fi
+/bin/cp -pRP "$PROFILE" "$BACKUP_STAGE/profile/$PROFILE_NAME"
+require_profile_directory "$BACKUP_STAGE/profile/$PROFILE_NAME" "$PROFILE_NAME" \
+  "$(profile_metadata "$BACKUP_STAGE/profile/$PROFILE_NAME")"
 if [[ -e "$PREFERENCES" || -L "$PREFERENCES" ]]; then
   /bin/cp -pP "$PREFERENCES" "$BACKUP_STAGE/preferences/com.example.persona.desktop.plist"
 fi
@@ -125,13 +129,14 @@ fi
 
 "$TOOL_NODE" "$MACOS_DIR/state.mjs" capture "$BACKUP_STAGE/backup.json" \
   --meta bundleId="$(app_bundle_id "$TARGET")" --meta version="$(app_version "$TARGET")" \
+  --meta userDataDirectory="$PROFILE_NAME" \
   --path app="$BACKUP_STAGE/app/Persona.app" \
-  --path profile="$BACKUP_STAGE/profile/Persona" \
+  --path profile="$BACKUP_STAGE/profile/$PROFILE_NAME" \
   --path preferences="$BACKUP_STAGE/preferences/com.example.persona.desktop.plist" \
   --path codexHooks="$BACKUP_STAGE/hooks/hooks.json"
 "$TOOL_NODE" "$MACOS_DIR/state.mjs" compare "$RUN_TMP/live-before.json" \
   --path app="$BACKUP_STAGE/app/Persona.app" \
-  --path profile="$BACKUP_STAGE/profile/Persona" \
+  --path profile="$BACKUP_STAGE/profile/$PROFILE_NAME" \
   --path preferences="$BACKUP_STAGE/preferences/com.example.persona.desktop.plist" \
   --path codexHooks="$BACKUP_STAGE/hooks/hooks.json"
 
@@ -140,7 +145,7 @@ mv "$BACKUP_STAGE" "$BACKUP"
 BACKUP_STAGE=""
 "$TOOL_NODE" "$MACOS_DIR/state.mjs" compare "$RUN_TMP/live-before.json" \
   --path app="$BACKUP/app/Persona.app" \
-  --path profile="$BACKUP/profile/Persona" \
+  --path profile="$BACKUP/profile/$PROFILE_NAME" \
   --path preferences="$BACKUP/preferences/com.example.persona.desktop.plist" \
   --path codexHooks="$BACKUP/hooks/hooks.json"
 
@@ -167,5 +172,5 @@ fi
 APPLIED=0
 rm -rf -- "$INSTALL_STAGE"
 /bin/cp -p "$RUN_TMP/install-verification.json" "$BACKUP/install-verification.json"
-printf 'install complete: %s\nbackup: %s\nprevious app: %s\nnew app: %s\n' \
-  "$TARGET" "$BACKUP" "$BACKUP/app/Persona.app" "$TARGET"
+printf 'install complete: %s\nbackup: %s\nprofile backup: %s\nprevious app: %s\nnew app: %s\n' \
+  "$TARGET" "$BACKUP" "$BACKUP/profile/$PROFILE_NAME" "$BACKUP/app/Persona.app" "$TARGET"

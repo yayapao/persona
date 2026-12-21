@@ -9,6 +9,25 @@ export const BUNDLE_ID = "com.example.persona.desktop";
 export const PRODUCT_NAME = "Persona";
 export const BRIDGE_VERSION = 1;
 
+export function electronUserDataDirectory(packageJson) {
+  const name = packageJson?.productName ?? packageJson?.name;
+  if (typeof name !== "string" || !name || name === "." || name === ".." || /[/\\\0]/.test(name)) {
+    fail("desktop package does not define a safe Electron application name");
+  }
+  return name;
+}
+
+export async function sourceElectronUserDataDirectory(repoRoot) {
+  const packagePath = join(resolve(repoRoot), "desktop", "package.json");
+  let packageJson;
+  try {
+    packageJson = JSON.parse(await readFile(packagePath, "utf8"));
+  } catch {
+    fail("desktop/package.json is unavailable or invalid");
+  }
+  return electronUserDataDirectory(packageJson);
+}
+
 export function fail(message) {
   throw new Error(message);
 }
@@ -197,6 +216,11 @@ export async function inspectApp(appPath, { repoRoot, expectedVersion, signing =
   if (privatePolicy && hasUpdateFeed) fail("packaged app contains an update feed");
   const packageJson = JSON.parse(asarText(asar, asarPath, "package.json"));
   if (packageJson.version !== plist.CFBundleShortVersionString) fail("packaged package.json version disagrees with Info.plist");
+  const userDataDirectory = electronUserDataDirectory(packageJson);
+  const sourceUserDataDirectory = await sourceElectronUserDataDirectory(root);
+  if (userDataDirectory !== sourceUserDataDirectory) {
+    fail(`packaged Electron userData directory ${userDataDirectory} differs from desktop/package.json (${sourceUserDataDirectory})`);
+  }
   if (privatePolicy) await verifyPackagedDist(asar, asarPath, root);
   const main = asarText(asar, asarPath, "dist/main.js");
   const ipc = asarText(asar, asarPath, "dist/ipc.js");
@@ -234,6 +258,7 @@ export async function inspectApp(appPath, { repoRoot, expectedVersion, signing =
     signature: signing === "ad-hoc" ? "ad-hoc" : "valid",
     notarized: false,
     desktopBridgeVersion: BRIDGE_VERSION,
+    userDataDirectory,
     updateFeed: privatePolicy ? null : (hasUpdateFeed ? "present-but-not-trusted-by-rollback" : null),
     automaticUpdates: privatePolicy ? false : null,
     capabilities,
