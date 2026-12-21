@@ -11,7 +11,7 @@ export const RELOAD_GUARD_MS = 60_000;
 const KEY = "persona.edge-reload";
 export const HUB_AUTH_HEADER = "X-Persona-Auth";
 const HUB_AUTH_REJECTED = "rejected";
-const EDGE_AUTH_STATUSES = new Set([401, 403, 407, 511]);
+export const EDGE_AUTH_STATUSES = new Set([401, 403, 407, 511]);
 
 /** The Hub's own credential refusal, marked so an upstream proxy's identical status can be told apart. */
 export function hubAuthRejected(r: Pick<Response, "status" | "headers">): boolean {
@@ -23,16 +23,6 @@ export function responseContentType(headers: Headers | undefined): string {
   return contentTypeEssence(headers?.get("Content-Type"));
 }
 
-function jsonContentType(headers: Headers | undefined): boolean {
-  const ct = responseContentType(headers);
-  return ct === "application/json" || ct.endsWith("+json");
-}
-
-/** Statuses a front sign-in layer commonly uses; the API confirms the body is not JSON before reloading. */
-export function edgeAuthStatus(status: number): boolean {
-  return EDGE_AUTH_STATUSES.has(status);
-}
-
 /** True for what an intercepting layer answers with instead of the hub: a (manual-mode) redirect, a followed redirect,
  *  status 0, an HTML page where the hub only speaks JSON, or a non-JSON auth refusal (a plain "denied", an empty body)
  *  at a status a sign-in layer uses. A Hub-marked 401 is never the edge, whatever its content type. */
@@ -40,7 +30,8 @@ export function intercepted(r: Pick<Response, "type" | "redirected" | "status" |
   if (hubAuthRejected(r)) return false;
   if (r.type === "opaqueredirect" || r.redirected || r.status === 0 || (r.status >= 300 && r.status < 400)) return true;
   if (r.status === 200) return responseContentType(r.headers) === "text/html";
-  return EDGE_AUTH_STATUSES.has(r.status) && !jsonContentType(r.headers);
+  const ct = responseContentType(r.headers);
+  return EDGE_AUTH_STATUSES.has(r.status) && ct !== "application/json" && !ct.endsWith("+json");
 }
 
 /** Reloads the page once (within the guard window) so the layer in front can redirect to its sign-in. */

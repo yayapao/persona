@@ -1,4 +1,4 @@
-import { contentTypeEssence, pathPattern } from "./error-hook";
+import { contentTypeEssence, routePattern } from "./error-hook";
 
 // Exact persisted keys, not a prefix rewrite: user keys and message content are never migrated.
 const STORAGE_ALIASES: Record<string, string> = Object.assign(Object.create(null), {
@@ -135,15 +135,16 @@ export interface SignOutDiagnostics {
   isJson?: boolean;
 }
 
-function signOutRecord(reason: SignOutReason, details: SignOutDiagnostics | undefined): string {
+function signOutRecord(reason: SignOutReason, details: SignOutDiagnostics | undefined): Record<string, unknown> {
   const record: Record<string, unknown> = { reason, timestamp: Date.now() };
   if (reason === "http_401" && details) {
-    if (typeof details.route === "string" && details.route) record.route = pathPattern(details.route);
+    const route = typeof details.route === "string" ? routePattern.sanitize?.(details.route) : undefined;
+    if (route) record.route = route;
     if (Number.isInteger(details.status)) record.status = details.status;
     if (typeof details.contentType === "string") record.contentType = contentTypeEssence(details.contentType);
     if (typeof details.isJson === "boolean") record.isJson = details.isJson;
   }
-  return JSON.stringify(record);
+  return record;
 }
 
 export function storeCredentials(token: string, tokenId?: string, store?: Storage, reason: SignOutReason = "user_logout", details?: SignOutDiagnostics) {
@@ -151,7 +152,7 @@ export function storeCredentials(token: string, tokenId?: string, store?: Storag
     const s = store ?? browserStorage();
     if (!s) return;
     try {
-      if (storedCredentials(s).token) s.setItem("persona.lastSignOut", signOutRecord(reason, details));
+      if (storedCredentials(s).token) s.setItem("persona.lastSignOut", JSON.stringify(signOutRecord(reason, details)));
     } catch {
       // Diagnostics must never block removal.
     }
