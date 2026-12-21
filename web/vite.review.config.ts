@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, normalizePath, type Plugin } from "vite";
 
@@ -78,7 +79,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: "../dist/public-review",
+    outDir: process.env.PERSONA_WEB_OUT_DIR ? resolve(process.env.PERSONA_WEB_OUT_DIR, "public-review") : "../dist/public-review",
     emptyOutDir: true,
     target: "es2022",
     sourcemap: false,

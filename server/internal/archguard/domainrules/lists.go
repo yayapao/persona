@@ -50,7 +50,10 @@ func ReadLists(dir string) (Lists, error) {
 			break
 		}
 		if parent := filepath.Dir(candidate); parent == candidate {
-			return l, &os.PathError{Op: "open", Path: wireBaselineFile, Err: os.ErrNotExist}
+			// The private core tree does not carry the repository-wide CI ratchet.
+			// Leave it disabled when the optional baseline is absent; when present,
+			// parse and enforce it exactly as before.
+			return l, nil
 		}
 	}
 	b, err := os.ReadFile(baselinePath)

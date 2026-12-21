@@ -1,0 +1,17 @@
+{
+  "name": "persona-isolated",
+  "url": "http://127.0.0.1:28660/healthz",
+  "buildCommand": "bash deploy/lal/build-isolated.sh",
+  "buildBeforeLaunch": false,
+  "cleanCommand": "bash deploy/lal/clean-isolated.sh",
+  "releaseCommand": "",
+  "launchTargets": [
+    {
+      "id": "isolated-hub",
+      "name": "Persona 隔离 Hub",
+      "command": "bash deploy/lal/run-isolated.sh",
+      "url": "http://127.0.0.1:28660/healthz",
+      "default": true
+    }
+  ]
+}

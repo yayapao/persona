@@ -11,8 +11,6 @@ import (
 	"github.com/nwverse/persona/server/internal/i18n"
 )
 
-//go:generate node ../../../scripts/gen/page_runtime.mjs
-
 //go:embed runtime.min.js
 var runtimeMinJS string
 

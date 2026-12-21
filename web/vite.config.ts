@@ -1,5 +1,5 @@
-/// <reference types="vitest/config" />
 import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import { defineConfig, minify, normalizePath, type Logger, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -7,15 +7,12 @@ import { brotliCopies, earlyCatalogBytes, EARLY_CATALOG_BUDGET, firstScreenBytes
 import { codeSplitting } from "./src/chunk-groups";
 import { textScale } from "./src/lib/text-scale";
 import { classicWorkerProblem } from "./src/sw-entry-check";
-import { clientKeys, earlyEntries, i18nCatalogs, i18nTestCatalogs, moduleIds, namespaceModule, startupEntries } from "./i18n-catalogs";
+import { clientKeys, earlyEntries, i18nCatalogs, moduleIds, namespaceModule, startupEntries } from "./i18n-catalogs";
 import { earlyEntryIds, holdLazyImports } from "./hold-lazy-imports";
 import { pageTokensPlugin } from "./page-tokens";
 import { thirdPartyLicenses } from "./third-party-licenses";
 import { compatBootstrap } from "./compat-bootstrap";
-import { testCompileCacheEnv, testWorkerLimit } from "./test-scheduling";
 import { CORE_ONLY, coreOnly } from "./core-only";
-import { configDefaults } from "vitest/config";
-import { browserExtensionAsset } from "./scripts/browser-extension-zip";
 
 // `npm run dev` talks to a hub through Vite's proxy: PERSONA_HUB_URL (eval "$(python3 ../scripts/persona_config.py env)").
 const environment = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
@@ -303,8 +300,7 @@ const STANDALONE_CHUNK: ReadonlySet<string> = new Set(CORE_ONLY ? [] : [
 const IDLE_PAGES = new Set<string>();
 
 export default defineConfig({
-  // Under Vitest the catalogs reach the tests' module runner as files it reads (web/i18n-catalogs.ts, the file form).
-  plugins: [coreOnly(), testWorkerLimit(), katexFonts, environment.VITEST ? i18nTestCatalogs : i18nCatalogs, pageTokensPlugin, react(), tailwindcss(), adminFallback, showcaseImages, startupPreload(IDLE_PAGES), holdLazyImports, classicWorker, buildStamp, thirdPartyLicenses, browserExtensionAsset(),
+  plugins: [coreOnly(), katexFonts, i18nCatalogs, pageTokensPlugin, react(), tailwindcss(), adminFallback, showcaseImages, startupPreload(IDLE_PAGES), holdLazyImports, classicWorker, buildStamp, thirdPartyLicenses,
     compatBootstrap(fileURLToPath(new URL("./public/compatibility-bootstrap.js", import.meta.url)))],
   // Text size (src/lib/text-scale.ts): font sizes become calc(size * var(--text-scale, 1)), after Tailwind wrote them.
   css: { postcss: { plugins: [textScale()] } },
@@ -324,23 +320,8 @@ export default defineConfig({
   // The terminal loads xterm only when opened: pre-bundle it, or the first open in dev re-optimizes and reloads the page.
   // QuickJS too (the html card worker, #4215): found on the first card instead, it reloads the page mid-session.
   optimizeDeps: { include: ["quickjs-emscripten-core", "@jitl/quickjs-wasmfile-release-sync/ffi", "@jitl/quickjs-wasmfile-release-sync/emscripten-module", "@xterm/xterm", "@xterm/addon-fit", "@xterm/addon-clipboard", "@xterm/addon-web-links", "@xterm/addon-search", "@xterm/addon-webgl"] },
-  // Tests run in zh-Hans, the source language, so their expectations read like the interface (src/i18n/test-setup.ts).
-  // Node 25+ has its own localStorage, undefined without --localstorage-file, and it hides jsdom's: turn it off.
-  // A node_modules that isn't what package-lock.json pins stops the run before any test (scripts/installed-deps.mjs, #4776).
-  // The core-only lane (web/core-only.ts, #13932) leaves the modules' own tests out: their code is not in that build.
-  // Each test file's worker reuses the code V8 compiled for jsdom, React and Vitest in earlier ones (src/test-compile-cache.ts).
-  test: {
-    globalSetup: ["scripts/installed-deps.mjs"],
-    setupFiles: ["src/i18n/test-setup.ts", "src/test-compile-cache.ts"],
-    env: testCompileCacheEnv(),
-    execArgv: ["--no-experimental-webstorage"],
-    // A late console line (a React act warning from a lazy chunk that settles as the file ends) is forwarded to the
-    // runner over the worker's RPC; if the worker is already closing, Vitest fails the whole run with
-    // EnvironmentTeardownError even though every test passed. Writing straight to the worker's stdio has no RPC to race.
-    disableConsoleIntercept: true,
-    exclude: [...configDefaults.exclude, "e2e/ui/**", ...(CORE_ONLY ? ["src/modules/**"] : [])],
-  },
   build: {
+    ...(environment.PERSONA_WEB_OUT_DIR ? { outDir: resolve(environment.PERSONA_WEB_OUT_DIR) } : {}),
     target: "es2022",
     sourcemap: false,
     chunkSizeWarningLimit: 900,

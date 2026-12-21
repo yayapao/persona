@@ -4,6 +4,7 @@
     python3 scripts/release/check_bundle_privacy.py <Persona.app>     # the watch app and extensions inside are scanned too
     python3 scripts/release/check_bundle_privacy.py <Mac Persona.app> # the Mac app (Contents/…), same rules
     python3 scripts/release/check_bundle_privacy.py --whole-short <dir>  # published personad builds (scripts/release/publish.sh)
+    python3 scripts/release/check_bundle_privacy.py --no-local-config --whole-short <dir>  # generic checks only
 
 The values are scripts/privacy_check.py's (config, private-words.txt, CLAUDE.local.md, the home directory), plus private
 IPv4 addresses and emails outside placeholder domains, looked for in every file's printable strings (like `strings`,
@@ -1090,14 +1091,19 @@ def archive_members(path):
 def main():
     args = sys.argv[1:]
     whole_short = "--whole-short" in args
-    args = [a for a in args if a != "--whole-short"]
+    no_local_config = "--no-local-config" in args
+    args = [a for a in args if a not in ("--whole-short", "--no-local-config")]
     if len(args) != 1 or not os.path.isdir(args[0]):
         sys.exit(__doc__)
     root = args[0]
     modules = pc.module_paths()
-    cfg = persona_config.load()
-    inherent = [v for v in (persona_config.get(cfg, "app.bundle_id", ""), persona_config.get(cfg, "app.team_id", "")) if v]
-    words, _ = pc.terms()
+    # Isolated/local builds must not load personal deployment config. Keep the
+    # generic IP/email/module-path checks, but use no machine-specific terms.
+    cfg = {} if no_local_config else persona_config.load()
+    inherent = [] if no_local_config else [
+        v for v in (persona_config.get(cfg, "app.bundle_id", ""), persona_config.get(cfg, "app.team_id", "")) if v
+    ]
+    words = [] if no_local_config else pc.terms()[0]
     words = [w for w in words if w not in inherent]
     # Hermes stores the same pinned public resource as strings in the main executable, not as a .js file.
     # Its longer JavaScript tokens use the resource's existing short-word boundary; every other binary stays strict.

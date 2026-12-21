@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api, enc, errorText } from "../../lib/api";
 import { groupDevices, type DeviceGroupKey } from "../../lib/devices";
 import { ago } from "../../lib/format";
@@ -10,7 +10,6 @@ import { DEVICES_PAIRED_DEVICES, projectDevicesActions } from "../machines/devic
 import { Group, Pill, RowConfirm } from "./SettingsParts";
 import { ConnectDevice } from "./ConnectDevice";
 import { isBrowserExtensionToken } from "./browser-extension-credentials";
-import { lazyPage } from "../../lib/lazy-page";
 import { t } from "../../i18n";
 
 interface DeviceToken {
@@ -24,8 +23,6 @@ interface DeviceToken {
   /** Set once revoked: the hub keeps listing it (lib/devices.ts). */
   revoked_at?: string;
 }
-
-const BrowserExtensionCard = lazyPage(() => import("./BrowserExtensionCard").then((m) => m.BrowserExtensionCard), { listed: false });
 
 export function Devices() {
   const [data, setData] = useState<{ tokens: DeviceToken[]; current?: string; online: Set<string> } | null>(null);
@@ -196,18 +193,19 @@ export function Devices() {
 
   return (
     <>
-      <Suspense fallback={null}>
-        <BrowserExtensionCard>
-          {data && (
-            <div className="divide-y divide-line">
-              <h3 className="px-4 py-2.5 text-meta font-medium text-ink">{t("settings-browser-extension.paired")}</h3>
-              {extensions.length > 0
-                ? extensions.map((tok) => row(tok, false, true))
-                : <p className="px-4 py-3 text-meta text-ink-2">{t("settings-browser-extension.none")}</p>}
-            </div>
-          )}
-        </BrowserExtensionCard>
-      </Suspense>
+      {data && (
+        <Group
+          anchor="browser-extension"
+          title={t("settings-browser-extension.paired")}
+          footer={t("settings-browser-extension.names_only")}
+        >
+          <div className="divide-y divide-line">
+            {extensions.length > 0
+              ? extensions.map((tok) => row(tok, false, true))
+              : <p className="px-4 py-3 text-meta text-ink-2">{t("settings-browser-extension.none")}</p>}
+          </div>
+        </Group>
+      )}
       {!data && !error && <Loading />}
       {error && <div className="mb-4 flex items-center gap-3">
         <p role="alert" className="min-w-0 flex-1 text-[13px] break-words text-red">{error}</p>
