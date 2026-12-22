@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ApiError, errorText } from "../../lib/api";
 import { larkNodeGroups, loadThread, mergeOlder, reachMessage, type LarkNodeGroupPage, type ThreadPage } from "../../lib/connectors";
 import { larkNodeStateLabel } from "../../lib/lark-node-labels";
@@ -10,10 +10,12 @@ function problem(e: unknown) {
   return e instanceof ApiError && larkNodeStateLabel(e.code ?? "") || errorText(e);
 }
 
-export function LarkNodeGroupsButton({ manager }: { manager: string }) {
+export function LarkNodeGroupsButton({ manager, disabled }: { manager: string; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   return <>
-    <Button tone="secondary" size="sm" onClick={() => setOpen(true)}>{t("settings-integrations.lark_node_groups")}</Button>
+    <Button tone="secondary" size="sm" disabled={disabled} onClick={() => setOpen(true)}>
+      {t(disabled === undefined ? "settings-integrations.lark_node_groups" : "settings-integrations.lark_node_list_groups")}
+    </Button>
     <Dialog open={open} onClose={() => setOpen(false)} width={660} title={t("settings-integrations.lark_node_groups")}>
       {open && <GroupPicker manager={manager} />}
     </Dialog>
@@ -26,18 +28,24 @@ function GroupPicker({ manager }: { manager: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const list = async (before?: string) => {
+  const list = useCallback(async (before?: string, signal?: AbortSignal) => {
     setBusy(true);
     setError("");
     try {
-      const next = await larkNodeGroups(manager, before);
-      setGroups((prev) => ({ ...next, groups: before ? [...(prev?.groups ?? []), ...next.groups] : next.groups }));
+      const next = await larkNodeGroups(manager, before, signal);
+      if (!signal?.aborted) setGroups((prev) => ({ ...next, groups: before ? [...(prev?.groups ?? []), ...next.groups] : next.groups }));
     } catch (e) {
-      setError(problem(e));
+      if (!signal?.aborted) setError(problem(e));
     } finally {
-      setBusy(false);
+      if (!signal?.aborted) setBusy(false);
     }
-  };
+  }, [manager]);
+
+  useEffect(() => {
+    const request = new AbortController();
+    void list(undefined, request.signal);
+    return () => request.abort();
+  }, [list]);
 
   if (picked) return <GroupConversation key={picked.thread} manager={manager} group={picked} onBack={() => setPicked(undefined)} />;
 
@@ -53,9 +61,9 @@ function GroupPicker({ manager }: { manager: string }) {
     </ul>}
     {groups && !groups.groups.length && !groups.before && <p className="text-label text-ink-3">{t("settings-integrations.lark_node_empty_groups")}</p>}
     {busy && <Loading />}
-    <Button tone="secondary" size="sm" disabled={busy} onClick={() => void list(groups?.before)}>
-      {t(groups?.before ? "settings-integrations.lark_node_more_groups" : "settings-integrations.lark_node_list_groups")}
-    </Button>
+    {(error || groups?.before) && <Button tone="secondary" size="sm" disabled={busy} onClick={() => void list(error ? undefined : groups?.before)}>
+      {t(!error && groups?.before ? "settings-integrations.lark_node_more_groups" : "settings-integrations.lark_node_list_groups")}
+    </Button>}
   </div>;
 }
 
@@ -67,20 +75,27 @@ function GroupConversation({ manager, group, onBack }: {
   const [page, setPage] = useState<ThreadPage>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const fetchPage = (before?: string) => loadThread("larkcli", group.thread, before, manager);
+  const fetchPage = useCallback((before?: string, signal?: AbortSignal) =>
+    loadThread("larkcli", group.thread, before, manager, signal), [group.thread, manager]);
 
-  const load = async (before?: string) => {
+  const load = useCallback(async (before?: string, signal?: AbortSignal) => {
     setBusy(true);
     setError("");
     try {
-      const next = await fetchPage(before);
-      setPage((prev) => prev && before ? mergeOlder(prev, next) : next);
+      const next = await fetchPage(before, signal);
+      if (!signal?.aborted) setPage((prev) => prev && before ? mergeOlder(prev, next) : next);
     } catch (e) {
-      setError(problem(e));
+      if (!signal?.aborted) setError(problem(e));
     } finally {
-      setBusy(false);
+      if (!signal?.aborted) setBusy(false);
     }
-  };
+  }, [fetchPage]);
+
+  useEffect(() => {
+    const request = new AbortController();
+    void load(undefined, request.signal);
+    return () => request.abort();
+  }, [load]);
 
   const reach = async (id: string) => {
     if (!page || busy) return;

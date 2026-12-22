@@ -5,6 +5,7 @@ import { larkNodeStatus, setLarkNode, type LarkNodeSelection, type LarkNodeView 
 import { larkNodeStateLabel } from "../../../lib/lark-node-labels";
 import type { ScopedAssistantClient } from "../../../lib/scoped-assistant-api";
 import { Button } from "../../../ui/atoms";
+import { LarkNodeGroupsButton } from "../../inbox/LarkNodeGroups";
 import { Group, Row, SettingsHint } from "../SettingsParts";
 
 const local: LarkNodeSelection = { machine: "", profile: "" };
@@ -74,6 +75,9 @@ export function LarkNodeSettings({ client }: { client: ScopedAssistantClient }) 
         <Button tone="secondary" size="sm" disabled={busy || !changed || Boolean(machine && !view?.profiles?.includes(profile))}
           onClick={() => void update(selection, true)}>{t("settings-integrations.lark_node_save")}</Button>
       </div>
+    </Row>
+    <Row label={t("settings-integrations.lark_node_groups")}>
+      <LarkNodeGroupsButton manager={client.managerId} disabled={busy || changed || view?.state !== "ok"} />
     </Row>
   </Group>;
 }

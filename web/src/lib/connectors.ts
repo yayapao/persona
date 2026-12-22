@@ -621,10 +621,10 @@ export function isGitHubThread(c?: ThreadChat): boolean {
 export const THREAD_PAGE = 30;
 
 /** `manager`: whose connector it is (an inbox item's, docs/assistant/managers.md "Clients"; none: the default's). */
-export function loadThread(id: string, thread: string, before = "", manager?: string): Promise<ThreadPage> {
+export function loadThread(id: string, thread: string, before = "", manager?: string, signal?: AbortSignal): Promise<ThreadPage> {
   const q = new URLSearchParams({ thread, limit: String(THREAD_PAGE) });
   if (before) q.set("before", before);
-  return api<ThreadPage>(`/connectors/${enc(id)}/thread?${q}`, { headers: itemHeaders(manager) });
+  return api<ThreadPage>(`/connectors/${enc(id)}/thread?${q}`, { headers: itemHeaders(manager), signal });
 }
 
 export function replyInThread(id: string, body: { thread: string; action: string; text: string; reply_to?: string }, manager?: string): Promise<unknown> {
@@ -775,8 +775,8 @@ export interface LarkNodeGroupPage {
   before?: string;
 }
 
-export function larkNodeGroups(manager: string, before = ""): Promise<LarkNodeGroupPage> {
+export function larkNodeGroups(manager: string, before = "", signal?: AbortSignal): Promise<LarkNodeGroupPage> {
   return api<LarkNodeGroupPage>(`/connectors/larkcli/groups?${new URLSearchParams({ before })}`, {
-    headers: itemHeaders(manager), dedupe: false,
+    headers: itemHeaders(manager), dedupe: false, signal,
   });
 }
