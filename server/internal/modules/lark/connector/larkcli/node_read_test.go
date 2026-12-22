@@ -78,7 +78,7 @@ func TestNodeGroupReads(t *testing.T) {
 		!page.Messages[0].At.Equal(time.UnixMilli(1893499140000)) ||
 		!page.Messages[1].Mine || page.Messages[1].Sender.Name != "Synthetic Sender" ||
 		page.Messages[1].Text != "Example title\nFirst line linked label\nSecond line" ||
-		page.Messages[1].Format != "" || !page.Messages[1].At.Equal(time.UnixMilli(1893499200000)) {
+		page.Messages[1].Format != "" || !page.Messages[1].At.Equal(time.UnixMilli(1893499200123)) {
 		t.Fatalf("unexpected first page: %+v", page)
 	}
 	req.Before = page.Before

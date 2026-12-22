@@ -585,8 +585,8 @@ func (r *Runner) ListGroupMessages(ctx context.Context, chatID, before string, l
 			return MessagePage{}, cliError(KindOther, errors.New("group message response belongs to another chat"))
 		}
 		message.Sender = item.Sender.Sender
-		message.Sender.Name = cmp.Or(strings.TrimSpace(message.Sender.Name),
-			strings.TrimSpace(item.Sender.NameFromAPI), strings.TrimSpace(item.SenderName))
+		message.Sender.Name = cmp.Or(strings.TrimSpace(item.Sender.NameFromAPI),
+			strings.TrimSpace(message.Sender.Name), strings.TrimSpace(item.SenderName))
 		// Project only visible text. Do not pass resource handles, forwarded
 		// messages or card payloads across the Node boundary.
 		message.Content = nil
