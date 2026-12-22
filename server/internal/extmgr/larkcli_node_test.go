@@ -45,6 +45,12 @@ func (p larkTestPeer) Call(_ context.Context, method string, params, out any) er
 	return p.call(method, params.(cliwire.NodeReadRequest), out)
 }
 
+type larkTestLocalReader func(string, cliwire.NodeReadRequest) (any, error)
+
+func (f larkTestLocalReader) Call(_ context.Context, method string, req cliwire.NodeReadRequest) (any, error) {
+	return f(method, req)
+}
+
 func TestLarkNodeConnectorRoutes(t *testing.T) {
 	if !cliport.InBuild() {
 		cliport.Provide("lark", cliport.Provider{})
@@ -89,6 +95,39 @@ func TestLarkNodeConnectorRoutes(t *testing.T) {
 		store: &larkTestSettings{}, connectors: connector.NewRegistry(nil),
 		machines: []*Machine{m, offline, old}, byID: map[string]*Machine{m.cfg.ID: m, offline.cfg.ID: offline, old.cfg.ID: old},
 	}
+	// The Manager has no lark.cli configuration and no legacy connector.
+	localInstalled := false
+	h.larkLocalReadOnce.Do(func() {
+		h.larkLocalReader = larkTestLocalReader(func(method string, req cliwire.NodeReadRequest) (any, error) {
+			switch method {
+			case cliwire.NodeReadStatus:
+				if !localInstalled {
+					return cliwire.NodeReadState{State: "not_installed"}, nil
+				}
+				state := "select_profile"
+				if req.Profile == "local-user" {
+					state = "ok"
+				} else if req.Profile != "" {
+					state = "no_profile"
+				}
+				return cliwire.NodeReadState{State: state, Profiles: []string{"local-user"}}, nil
+			case cliwire.NodeReadGroups:
+				if req.Profile != "local-user" {
+					t.Fatalf("local groups used profile %q", req.Profile)
+				}
+				return cliwire.NodeReadGroupPage{Groups: []cliwire.NodeReadGroupRow{{ID: "oc_local", Name: "Local group"}}}, nil
+			case cliwire.NodeReadThread:
+				if req.Profile != "local-user" || req.ChatID != "oc_local" {
+					t.Fatalf("unexpected local thread request: %+v", req)
+				}
+				return connectorwire.ThreadPage{Chat: connectorwire.ThreadChat{ID: req.ChatID, Kind: "group"},
+					Messages: []connectorwire.ThreadMessage{{ID: "om_local", Text: "Local synthetic text"}}}, nil
+			default:
+				t.Fatalf("unexpected local read method %q", method)
+				return nil, nil
+			}
+		})
+	})
 	mux := http.NewServeMux()
 	h.connectorRoutes(mux)
 	const machinePath = "/api/v1/connectors/larkcli/machine"
@@ -109,7 +148,7 @@ func TestLarkNodeConnectorRoutes(t *testing.T) {
 			t.Fatalf("expected %s in %s", s, body)
 		}
 	}
-	expect(request("GET", machinePath, "", 200), `"state":"local"`)
+	expect(request("GET", machinePath, "", 200), `"state":"not_installed"`)
 	expect(request("GET", groupsPath, "", 404), `"code":"no_machine"`)
 	expect(request("GET", machinePath+"?machine=old", "", 200), `"state":"node_unsupported"`)
 	expect(request("GET", machinePath+"?machine=offline", "", 200), `"state":"node_offline"`)
@@ -138,7 +177,22 @@ func TestLarkNodeConnectorRoutes(t *testing.T) {
 	request("PUT", machinePath, `{"machine":"test-machine","profile":"second"}`, 200)
 	request("GET", threadPath+url.QueryEscape(thread), "", 403)
 	request("PUT", machinePath, `{"machine":"","profile":""}`, 200)
-	expect(request("GET", machinePath, "", 200), `"state":"local"`)
+	expect(request("GET", machinePath, "", 200), `"state":"not_installed"`)
+	localInstalled = true
+	expect(request("GET", machinePath, "", 200), `"state":"select_profile"`)
+	expect(request("GET", groupsPath, "", 404), `"code":"no_machine"`)
+	request("PUT", machinePath, `{"machine":"","profile":"unknown"}`, 409)
+	expect(request("PUT", machinePath, `{"machine":"","profile":"local-user"}`, 200), `"state":"ok"`)
+	expect(request("GET", machinePath, "", 200), `"selection":{"machine":"","profile":"local-user"}`)
+	request("GET", threadPath+url.QueryEscape(thread), "", 403)
+	expect(request("GET", groupsPath, "", 200), `"name":"Local group"`)
+	localThread := larkNodeThreadPrefix(cliwire.NodeReadSelection{Profile: "local-user"}) + "oc_local"
+	expect(request("GET", threadPath+url.QueryEscape(localThread), "", 200), "Local synthetic text")
+	request("PUT", machinePath, `{"machine":"","profile":""}`, 200)
+	request("GET", groupsPath, "", 404)
+	if h.cfg.Lark.CLI != nil || h.connectors.Get(cliwire.ConnectorID) != nil {
+		t.Fatal("on-demand browsing activated the legacy connector")
+	}
 	r := httptest.NewRequest("GET", groupsPath, nil)
 	rr := httptest.NewRecorder()
 	mux.ServeHTTP(rr, r.WithContext(withPrincipal(r.Context(), principal{Role: roleFull, Extension: "synthetic-extension"})))

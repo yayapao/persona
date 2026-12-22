@@ -710,9 +710,9 @@ export function FeishuBotDetail({
     </div>
   ) : undefined;
 
-  // L2 Setup / Pairing slot (shown ONLY when needed: scanning to create app, active pairing code, read error, or read-only larkcli fallback).
+  // L2: Local Feishu, app setup and pairing.
   const showSetupConnection = Boolean(
-    connectorError ||
+    botEditable || connectorError ||
     (noApp && scanStarted) ||
     (botEditable && status?.has_secret && !status.owner && pairing) ||
     (!botEditable && larkcli),
@@ -720,6 +720,7 @@ export function FeishuBotDetail({
 
   const connectionSlot = showSetupConnection ? (
     <>
+      {botEditable && <LarkNodeSettings key={client.key} client={client} />}
       {connectorError && (
         <ConnectorReadError error={connectorError} onRetry={() => void loadLarkcli({ fresh: true })} loading={connectorLoading} />
       )}
@@ -971,7 +972,6 @@ export function FeishuBotDetail({
 
   const inboxSlot = showInboxSlot ? (
     <>
-      {botEditable && <LarkNodeSettings key={client.key} client={client} />}
       {larkcli && botEditable && (
         <FeishuReadCard
           connector={larkcli}

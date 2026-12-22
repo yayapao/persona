@@ -53,35 +53,61 @@ func larkNodeAllowed(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-func larkNodeCall(ctx context.Context, m *Machine, method string, params cliwire.NodeReadRequest, out any) error {
-	if m == nil {
-		return &rpc.Error{Code: "no_machine"}
+func larkNodeCall[T any](ctx context.Context, h *Manager, selection cliwire.NodeReadSelection, method string, params cliwire.NodeReadRequest) (out T, err error) {
+	if method != cliwire.NodeReadStatus && selection == (cliwire.NodeReadSelection{}) {
+		return out, &rpc.Error{Code: "no_machine"}
 	}
-	if !m.isOnline() {
-		return &rpc.Error{Code: "node_offline"}
-	}
+	params.Profile = selection.Profile
 	raw, _ := json.Marshal(params)
 	if _, err := cliwire.DecodeNodeReadRequest(method, raw); err != nil {
-		return &rpc.Error{Code: "invalid_request"}
+		return out, &rpc.Error{Code: "invalid_request"}
 	}
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
-	err := m.call(ctx, method, params, out)
+	if selection.Machine == "" {
+		h.larkLocalReadOnce.Do(func() {
+			bin := ""
+			if cfg := h.cfg.Lark.CLI; cfg != nil {
+				bin = cfg.Bin
+			}
+			h.larkLocalReader = cliport.NewNodeReader(bin)
+		})
+		if h.larkLocalReader == nil {
+			return out, &rpc.Error{Code: "node_unsupported"}
+		}
+		value, err := h.larkLocalReader.Call(ctx, method, params)
+		if err != nil {
+			return out, err
+		}
+		if result, ok := value.(T); ok {
+			return result, nil
+		}
+		return out, &rpc.Error{Code: "other"}
+	}
+
+	m := h.machineByID(selection.Machine)
+	if m == nil {
+		return out, &rpc.Error{Code: "no_machine"}
+	}
+	if !m.isOnline() {
+		return out, &rpc.Error{Code: "node_offline"}
+	}
+	err = m.call(ctx, method, params, &out)
 	var re *rpc.Error
 	switch {
 	case err == nil:
-		return nil
+		return out, nil
 	case errors.Is(err, errOffline), errors.Is(err, rpc.ErrClosed), errors.Is(err, rpc.ErrDropped), errors.Is(err, apierr.ErrReconnecting):
-		return &rpc.Error{Code: "node_offline"}
+		return out, &rpc.Error{Code: "node_offline"}
 	case errors.As(err, &re):
 		if strings.HasPrefix(re.Message, "unknown method") {
-			return &rpc.Error{Code: "node_unsupported"}
+			return out, &rpc.Error{Code: "node_unsupported"}
 		}
-		return re
+		return out, re
 	case errors.Is(err, context.DeadlineExceeded):
-		return &rpc.Error{Code: "timeout"}
+		return out, &rpc.Error{Code: "timeout"}
 	default:
-		return &rpc.Error{Code: "other"}
+		return out, &rpc.Error{Code: "other"}
 	}
 }
 
@@ -90,11 +116,9 @@ func (h *Manager) larkNodeView(ctx context.Context, selection, probe cliwire.Nod
 	for _, m := range h.machinesNow() {
 		v.Machines = append(v.Machines, larkNodeMachine{ID: m.cfg.ID, Name: m.name(), Online: m.isOnline()})
 	}
-	if probe.Machine == "" {
-		v.State = "local"
-		return v
-	}
-	if err := larkNodeCall(ctx, h.machineByID(probe.Machine), cliwire.NodeReadStatus, cliwire.NodeReadRequest{Profile: probe.Profile}, &v.NodeReadState); err != nil {
+	var err error
+	v.NodeReadState, err = larkNodeCall[cliwire.NodeReadState](ctx, h, probe, cliwire.NodeReadStatus, cliwire.NodeReadRequest{})
+	if err != nil {
 		v.State = larkNodeErrorCode(err)
 	}
 	return v
@@ -155,13 +179,13 @@ func (h *Manager) larkNodeRoutes(api *http.ServeMux) {
 		var selection cliwire.NodeReadSelection
 		raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4096))
 		if err != nil || cliwire.DecodeNodeReadObject(raw, map[string]any{"machine": &selection.Machine, "profile": &selection.Profile}) != nil ||
-			(selection.Machine == "") != (selection.Profile == "") ||
+			selection.Machine != "" && selection.Profile == "" ||
 			selection.Profile != "" && !cliwire.ValidNodeReadProfile(selection.Profile) {
 			writeLarkNodeError(w, &rpc.Error{Code: "invalid_request"})
 			return
 		}
 		view := h.larkNodeView(ctx, selection, selection)
-		if selection.Machine != "" && !slices.Contains(view.Profiles, selection.Profile) {
+		if selection.Profile != "" && !slices.Contains(view.Profiles, selection.Profile) {
 			writeLarkNodeError(w, &rpc.Error{Code: view.State})
 			return
 		}
@@ -181,9 +205,9 @@ func (h *Manager) larkNodeRoutes(api *http.ServeMux) {
 			writeLarkNodeError(w, err)
 			return
 		}
-		params := cliwire.NodeReadRequest{Profile: selection.Profile, Before: r.URL.Query().Get("before")}
-		var page cliwire.NodeReadGroupPage
-		if err := larkNodeCall(ctx, h.machineByID(selection.Machine), cliwire.NodeReadGroups, params, &page); err != nil {
+		params := cliwire.NodeReadRequest{Before: r.URL.Query().Get("before")}
+		page, err := larkNodeCall[cliwire.NodeReadGroupPage](ctx, h, selection, cliwire.NodeReadGroups, params)
+		if err != nil {
 			writeLarkNodeError(w, err)
 			return
 		}
@@ -248,7 +272,7 @@ func (h *Manager) larkNodeThread(w http.ResponseWriter, r *http.Request, thread 
 		writeLarkNodeError(w, err)
 		return
 	}
-	if selection.Machine == "" {
+	if selection == (cliwire.NodeReadSelection{}) {
 		writeLarkNodeError(w, &rpc.Error{Code: "no_machine"})
 		return
 	}
@@ -265,9 +289,9 @@ func (h *Manager) larkNodeThread(w http.ResponseWriter, r *http.Request, thread 
 		writeLarkNodeError(w, &rpc.Error{Code: "invalid_request"})
 		return
 	}
-	req := cliwire.NodeReadRequest{Profile: selection.Profile, ChatID: chat, Before: r.URL.Query().Get("before"), Limit: limit}
-	var page connectorwire.ThreadPage
-	if err := larkNodeCall(ctx, h.machineByID(selection.Machine), cliwire.NodeReadThread, req, &page); err != nil {
+	req := cliwire.NodeReadRequest{ChatID: chat, Before: r.URL.Query().Get("before"), Limit: limit}
+	page, err := larkNodeCall[connectorwire.ThreadPage](ctx, h, selection, cliwire.NodeReadThread, req)
+	if err != nil {
 		writeLarkNodeError(w, err)
 		return
 	}

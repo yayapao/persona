@@ -58,26 +58,26 @@ export function LarkNodeSettings({ client }: { client: ScopedAssistantClient }) 
         {view?.machines.map((m) => <option key={m.id} value={m.id}>{m.name || m.id}{!m.online ? ` · ${t("settings-integrations.lark_node_node_offline")}` : ""}</option>)}
       </select>
     </Row>
-    {machine && <Row label={t("settings-integrations.lark_node_profile")}>
+    <Row label={t("settings-integrations.lark_node_profile")}>
       <select className={selectClass} aria-label={t("settings-integrations.lark_node_profile")} value={profile} disabled={busy || !view?.profiles?.length}
         onChange={(e) => void update({ machine, profile: e.target.value })}>
         <option value="">{t("settings-integrations.lark_node_select_profile")}</option>
         {profile && !view?.profiles?.includes(profile) && <option value={profile}>{profile}</option>}
         {view?.profiles?.map((name) => <option key={name} value={name}>{name}</option>)}
       </select>
-    </Row>}
+    </Row>
     {!busy && (state || error) && <SettingsHint alert={Boolean(error || (view?.state !== "ok" && view?.state !== "select_profile"))}>
       {error || [state, view?.version && `lark-cli ${view.version}`, view?.missing?.join(", ")].filter(Boolean).join(" · ")}
     </SettingsHint>}
     <Row label={t("settings-integrations.lark_node_selection")}>
       <div className="flex gap-2">
         <Button tone="secondary" size="sm" disabled={busy} onClick={() => void update(selection)}>{t("settings-integrations.lark_node_check")}</Button>
-        <Button tone="secondary" size="sm" disabled={busy || !changed || Boolean(machine && !view?.profiles?.includes(profile))}
+        <Button tone="secondary" size="sm" disabled={busy || !changed || (profile ? !view?.profiles?.includes(profile) : Boolean(machine))}
           onClick={() => void update(selection, true)}>{t("settings-integrations.lark_node_save")}</Button>
       </div>
     </Row>
     <Row label={t("settings-integrations.lark_node_groups")}>
-      <LarkNodeGroupsButton manager={client.managerId} disabled={busy || changed || view?.state !== "ok"} />
+      <LarkNodeGroupsButton manager={client.managerId} disabled={busy || changed || !profile || view?.state !== "ok"} />
     </Row>
   </Group>;
 }

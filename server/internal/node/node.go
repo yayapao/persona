@@ -1952,7 +1952,7 @@ func (n *Node) handleMethod(ctx context.Context, method string, params json.RawM
 		if err != nil {
 			return nil, &rpc.Error{Code: "invalid_request", Message: err.Error()}
 		}
-		n.larkReadOnce.Do(func() { n.larkReader = cliport.NewNodeReader() })
+		n.larkReadOnce.Do(func() { n.larkReader = cliport.NewNodeReader("") })
 		if n.larkReader == nil {
 			return nil, &rpc.Error{Code: "node_unsupported", Message: "this Node build has no Feishu reader"}
 		}

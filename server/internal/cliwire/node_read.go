@@ -20,6 +20,7 @@ const (
 	NodeGroupLimit   = 50
 )
 
+// A blank machine uses the Manager host. A blank machine and profile leave group browsing unselected.
 type NodeReadSelection struct {
 	Machine string `json:"machine"`
 	Profile string `json:"profile"`

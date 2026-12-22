@@ -18,6 +18,7 @@ import (
 // NodeReader only uses typed user reads. The running Node owns the CLI page
 // tokens and expires them locally; callers never supply a CLI token or an argv.
 type NodeReader struct {
+	Bin     string // set by the hosting process, never by a request
 	mu      sync.Mutex
 	cursors map[string]nodePageCursor
 }
@@ -33,7 +34,7 @@ type nodePageCursor struct {
 }
 
 func (n *NodeReader) Call(ctx context.Context, method string, req cliwire.NodeReadRequest) (any, error) {
-	runner := adapter.New(cliwire.Config{Profile: req.Profile, Timeout: 8 * time.Second})
+	runner := adapter.New(cliwire.Config{Bin: n.Bin, Profile: req.Profile, Timeout: 8 * time.Second})
 	state, auth := nodeReadStatus(ctx, runner, req.Profile)
 	if method == cliwire.NodeReadStatus {
 		return state, nil
