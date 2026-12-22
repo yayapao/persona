@@ -53,10 +53,16 @@ type Connector interface {
 	ObserveReply(ctx context.Context, watch connectorwire.LarkReplyWatch) (connectorwire.LarkReplyObservation, error)
 }
 
+// NodeReader is the fixed group-only surface implemented by the CLI adapter.
+type NodeReader interface {
+	Call(context.Context, string, cliwire.NodeReadRequest) (any, error)
+}
+
 // Provider is what the lark module provides.
 type Provider struct {
-	NewRunner    func(cfg cliwire.Config) Runner
-	NewConnector func(cfg cliwire.Config) Connector
+	NewNodeReader func() NodeReader
+	NewRunner     func(cfg cliwire.Config) Runner
+	NewConnector  func(cfg cliwire.Config) Connector
 }
 
 var provided *Provider
@@ -98,4 +104,12 @@ func NewConnector(cfg cliwire.Config) Connector {
 		return nil
 	}
 	return provided.NewConnector(cfg)
+}
+
+// NewNodeReader returns the Node's group reader when this build provides it.
+func NewNodeReader() NodeReader {
+	if provided == nil || provided.NewNodeReader == nil {
+		return nil
+	}
+	return provided.NewNodeReader()
 }

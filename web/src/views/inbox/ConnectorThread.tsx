@@ -379,7 +379,7 @@ function OlderButton({ busy, onClick }: { busy: boolean; onClick: () => void }) 
 
 // ── a chat app's conversation (Telegram) ─────────────────
 
-function ChatThread({ id, page, older, readOnly = false, onOlder, onReach, onSend }: {
+export function ChatThread({ id, page, older, readOnly = false, onOlder, onReach, onSend }: {
   id: string;
   page: ThreadPage;
   older: boolean;
@@ -387,7 +387,7 @@ function ChatThread({ id, page, older, readOnly = false, onOlder, onReach, onSen
   onOlder: () => void;
   /** Whether the message was reached; undefined when busy, retired or the read already reported its failure. */
   onReach: (id: string) => Promise<boolean | undefined>;
-  onSend: (text: string, replyTo?: ThreadMessage) => Promise<boolean>;
+  onSend?: (text: string, replyTo?: ThreadMessage) => Promise<boolean>;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [replyTo, setReplyTo] = useState<ThreadMessage | null>(null);
@@ -448,7 +448,7 @@ function ChatThread({ id, page, older, readOnly = false, onOlder, onReach, onSen
           ))}
         </div>
       </div>
-      {!readOnly && page.chat.reply ? (
+      {!readOnly && page.chat.reply && onSend ? (
         <ThreadComposer placeholder={t("inbox-connectorthread.send_to", { name: page.chat.name })} replyTo={replyTo} onClearReply={() => setReplyTo(null)} onSend={onSend} />
       ) : null}
     </div>

@@ -22,6 +22,7 @@ import { Segmented } from "../assistant/parts";
 import { navigate } from "../../lib/router";
 import { DetailPlaceholder, InboxDetail } from "./InboxDetail";
 import { LarkWriteGate } from "./lark-write-gate";
+import { LarkNodeGroupsButton } from "./LarkNodeGroups";
 import { InboxList } from "./InboxList";
 import { InboxSourceBanner } from "./InboxSourceBanner";
 import { PolicyDialogHost } from "./PolicyDialog";
@@ -209,6 +210,7 @@ export function Inbox({ id, manager, view: tab, focus, onToggleSidebar }: { id?:
           )}
           {!history && toolbarPlacement.showSourceScopes && <ScopeMenu className={cx(id && "@max-3xl:hidden")} />}
         </div>
+        {!history && !id && !picking && <LarkNodeGroupsButton key={scope.id} manager={scope.id} />}
         {history ? (
           toolbarPlacement.showHistoryRefresh && (
             <span data-ui-placement={INBOX_HISTORY_REFRESH} className="inline-flex">

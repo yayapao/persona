@@ -451,7 +451,20 @@ func (r *Runner) ListChats(ctx context.Context, limit int) (ChatList, error) {
 	if limit > 100 {
 		limit = 100
 	}
-	out, err := r.execute(ctx, []string{"im", "+chat-list", "--types", "p2p,group", "--sort", "active_time", "--page-size", fmt.Sprint(limit)}, outputJSON)
+	return r.listChats(ctx, "p2p,group", "", limit)
+}
+
+// ListGroupChats uses the same shortcut and parser, constrained to group chats.
+func (r *Runner) ListGroupChats(ctx context.Context, before string, limit int) (ChatList, error) {
+	return r.listChats(ctx, "group", before, limit)
+}
+
+func (r *Runner) listChats(ctx context.Context, kinds, before string, limit int) (ChatList, error) {
+	args := []string{"im", "+chat-list", "--types", kinds, "--sort", "active_time", "--page-size", fmt.Sprint(limit)}
+	if before != "" {
+		args = append(args, "--page-token", before)
+	}
+	out, err := r.execute(ctx, args, outputJSON)
 	if err != nil {
 		return ChatList{}, err
 	}
@@ -527,10 +540,64 @@ func (r *Runner) ListMessages(ctx context.Context, chatID, thread, before string
 	if err := decodeData(out, &page); err != nil {
 		return MessagePage{}, cliError(KindOther, errors.New("invalid message list JSON"))
 	}
+	return oldestFirst(page), nil
+}
+
+// ListGroupMessages reads the single container directly. The shortcut also
+// enriches forwarded content and declares p2p and reaction scopes.
+func (r *Runner) ListGroupMessages(ctx context.Context, chatID, before string, limit int) (MessagePage, error) {
+	params := map[string]any{
+		"container_id_type": "chat", "container_id": chatID,
+		"sort_type": "ByCreateTimeDesc", "page_size": limit,
+		"with_sender_name": "true",
+	}
+	if before != "" {
+		params["page_token"] = before
+	}
+	query, _ := json.Marshal(params)
+	out, err := r.execute(ctx, []string{"api", "GET", "/open-apis/im/v1/messages", "--params", string(query)}, outputJSON)
+	if err != nil {
+		return MessagePage{}, err
+	}
+	var raw struct {
+		Items []struct {
+			Message
+			SenderName string `json:"sender_name"`
+			Body       struct {
+				Content json.RawMessage `json:"content"`
+			} `json:"body"`
+		} `json:"items"`
+		HasMore   bool   `json:"has_more"`
+		PageToken string `json:"page_token"`
+	}
+	if err := decodeData(out, &raw); err != nil {
+		return MessagePage{}, cliError(KindOther, errors.New("invalid group message list JSON"))
+	}
+	page := MessagePage{HasMore: raw.HasMore, PageToken: raw.PageToken}
+	for _, item := range raw.Items {
+		message := item.Message
+		if message.ChatID != chatID {
+			return MessagePage{}, cliError(KindOther, errors.New("group message response belongs to another chat"))
+		}
+		if message.Sender.Name == "" {
+			message.Sender.Name = item.SenderName
+		}
+		message.Content = item.Body.Content
+		// Only a text body is projected. Other body types may carry resource
+		// handles, forwarded messages or rich card payloads.
+		if message.MsgType != "text" {
+			message.Content = nil
+		}
+		page.Messages = append(page.Messages, message)
+	}
+	return oldestFirst(page), nil
+}
+
+func oldestFirst(page MessagePage) MessagePage {
 	for i, j := 0, len(page.Messages)-1; i < j; i, j = i+1, j-1 {
 		page.Messages[i], page.Messages[j] = page.Messages[j], page.Messages[i]
 	}
-	return page, nil
+	return page
 }
 
 // GetChat reads one chat's own record (`im chats get`): its mode (group,
@@ -547,6 +614,9 @@ func (r *Runner) GetChat(ctx context.Context, chatID string) (Chat, error) {
 	var chat Chat
 	if err := decodeData(out, &chat); err != nil {
 		return Chat{}, cliError(KindOther, errors.New("invalid chat JSON"))
+	}
+	if chat.ChatID != "" && chat.ChatID != chatID {
+		return Chat{}, cliError(KindOther, errors.New("chat record belongs to another chat"))
 	}
 	chat.ChatID = chatID
 	return chat, nil

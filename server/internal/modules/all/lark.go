@@ -68,7 +68,8 @@ func init() {
 	})
 	larkhost.Provide(lark.Module{}.Info().ID, func(h larkhost.Host) larkhost.Layer { return lark.New(h) })
 	cliport.Provide(lark.Module{}.Info().ID, cliport.Provider{
-		NewRunner:    func(cfg cliwire.Config) cliport.Runner { return larkcli.New(cfg) },
-		NewConnector: func(cfg cliwire.Config) cliport.Connector { return larkconnector.New(cfg) },
+		NewNodeReader: func() cliport.NodeReader { return &larkconnector.NodeReader{} },
+		NewRunner:     func(cfg cliwire.Config) cliport.Runner { return larkcli.New(cfg) },
+		NewConnector:  func(cfg cliwire.Config) cliport.Connector { return larkconnector.New(cfg) },
 	})
 }

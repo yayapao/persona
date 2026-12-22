@@ -744,3 +744,50 @@ export async function reachMessage(have: ThreadPage, id: string, older: (before:
   for (let i = 0; i < pages && !page.messages.some((m) => m.id === id) && page.before; i++) page = mergeOlder(page, await older(page.before));
   return { page, found: page.messages.some((m) => m.id === id) };
 }
+
+export interface LarkNodeSelection {
+  machine: string;
+  profile: string;
+}
+
+export interface LarkNodeView {
+  selection: LarkNodeSelection;
+  machines: { id: string; name: string; online: boolean }[];
+  state: string;
+  version?: string;
+  profiles: string[] | null;
+  missing?: string[];
+}
+
+const larkNodePath = "/connectors/larkcli/machine";
+
+export function larkNodeStatus(client: ScopedAssistantClient, probe?: LarkNodeSelection): Promise<LarkNodeView> {
+  const query = probe ? "?" + new URLSearchParams({ ...probe }) : "";
+  return client.request<LarkNodeView>(larkNodePath + query);
+}
+
+export function setLarkNode(client: ScopedAssistantClient, selection: LarkNodeSelection): Promise<LarkNodeView> {
+  return client.request<LarkNodeView>(larkNodePath, { method: "PUT", json: selection });
+}
+
+export interface LarkNodeGroupPage {
+  groups: { name: string; thread: string }[];
+  before?: string;
+}
+
+export function larkNodeGroups(manager: string, before = ""): Promise<LarkNodeGroupPage> {
+  return api<LarkNodeGroupPage>(`/connectors/larkcli/groups?${new URLSearchParams({ before })}`, {
+    headers: itemHeaders(manager), dedupe: false,
+  });
+}
+
+export function larkNodeStateLabel(state: string): string | undefined {
+  switch (state) {
+    case "ok": case "no_machine": case "no_profile": case "select_profile": case "node_offline":
+    case "node_unsupported": case "not_installed": case "unsupported_version": case "not_logged_in":
+    case "expired": case "missing_permission": case "no_permission": case "stale_page_token":
+      return t(`settings-integrations.lark_node_${state}`);
+    default:
+      return undefined;
+  }
+}

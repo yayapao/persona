@@ -330,6 +330,7 @@ func connectorApprovalDecisionClass(name string, input json.RawMessage) proto.De
 
 func (h *Manager) connectorRoutes(api *http.ServeMux) {
 	h.githubAuthRoutes(api)
+	h.larkNodeRoutes(api)
 	h.connectorThreadRoutes(api)
 	h.sentRoutes(api)
 	h.sentRecallRoutes(api)

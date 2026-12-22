@@ -8,6 +8,7 @@ package devicewire
 
 import (
 	"encoding/json"
+	"github.com/nwverse/persona/server/internal/cliwire"
 	"time"
 
 	"github.com/nwverse/persona/server/internal/buswire"
@@ -154,6 +155,10 @@ type MachineEngine struct {
 }
 
 var readCallMethodList = []string{
+	cliwire.NodeReadStatus,
+	cliwire.NodeReadGroups,
+	cliwire.NodeReadGroup,
+	cliwire.NodeReadThread,
 	"session.items",
 	"session.get",
 	"sessions.list",

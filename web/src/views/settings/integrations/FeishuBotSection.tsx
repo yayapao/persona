@@ -34,6 +34,7 @@ import { Button, copyText, cx, Dialog, Spinner, toast } from "../../../ui/atoms"
 import { Icon } from "../../../ui/icons";
 import { scrollBehavior } from "../../../ui/stream/motion";
 import { BindSteps, ChannelTargetControls } from "./ChannelControls";
+import { LarkNodeSettings } from "./LarkNodeSettings";
 import { LarkCLIDocuments, LarkCLITriage, useActions } from "./ConnectorControls";
 import { SignInSteps } from "./ConnectorSignIn";
 import { LarkSyncSection } from "../LarkSyncSection";
@@ -970,6 +971,7 @@ export function FeishuBotDetail({
 
   const inboxSlot = showInboxSlot ? (
     <>
+      {botEditable && <LarkNodeSettings key={client.key} client={client} />}
       {larkcli && botEditable && (
         <FeishuReadCard
           connector={larkcli}
