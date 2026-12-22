@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { t } from "../../../i18n";
 import { ApiError, errorText } from "../../../lib/api";
-import { larkNodeStateLabel, larkNodeStatus, setLarkNode, type LarkNodeSelection, type LarkNodeView } from "../../../lib/connectors";
+import { larkNodeStatus, setLarkNode, type LarkNodeSelection, type LarkNodeView } from "../../../lib/connectors";
+import { larkNodeStateLabel } from "../../../lib/lark-node-labels";
 import type { ScopedAssistantClient } from "../../../lib/scoped-assistant-api";
 import { Button } from "../../../ui/atoms";
 import { Group, Row, SettingsHint } from "../SettingsParts";

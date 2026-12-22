@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ApiError, errorText } from "../../lib/api";
-import { larkNodeGroups, larkNodeStateLabel, loadThread, mergeOlder, reachMessage, type LarkNodeGroupPage, type ThreadPage } from "../../lib/connectors";
+import { larkNodeGroups, loadThread, mergeOlder, reachMessage, type LarkNodeGroupPage, type ThreadPage } from "../../lib/connectors";
+import { larkNodeStateLabel } from "../../lib/lark-node-labels";
 import { t } from "../../i18n";
 import { Button, Dialog, Loading } from "../../ui/atoms";
 import { ChatThread } from "./ConnectorThread";
