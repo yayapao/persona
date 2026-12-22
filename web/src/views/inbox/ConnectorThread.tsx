@@ -445,7 +445,7 @@ export function ChatThread({ id, page, older, readOnly = false, feishuGroupRead 
           {!page.messages.length && <p className="py-10 text-center text-tree-row text-ink-3">{t("inbox-connectorthread.empty")}</p>}
           {page.messages.map((m, i) => (
             <Bubble key={m.id} id={id} m={m} group={group} lit={flash?.id === m.id} feishuGroupRead={feishuGroupRead}
-              head={startsGroup(m, page.messages[i - 1]) || feishuGroupRead && (!m.sender.id || m.sender.name !== page.messages[i - 1]?.sender.name)}
+              head={startsGroup(m, page.messages[i - 1]) || id === "larkcli" && (!m.sender.id || m.sender.name !== page.messages[i - 1]?.sender.name)}
               onQuote={m.reply_to?.id ? () => void jump(m.reply_to!.id) : undefined} onReply={!readOnly && page.chat.reply && detailPlacement.showReplyQuote ? () => setReplyTo(m) : undefined} />
           ))}
         </div>
@@ -475,7 +475,7 @@ function Bubble({ id, m, head, group, lit, feishuGroupRead, onQuote, onReply }: 
     {m.text || t("inbox-connectorthread.message_unavailable")}{feishuGroupRead && <> · {when}</>}
   </p>;
   const mine = !!m.mine;
-  const sender = m.sender.name || (feishuGroupRead
+  const sender = m.sender.name || (id === "larkcli"
     ? m.sender.id
       ? t("inbox-connectorthread.sender_id", { id: m.sender.id.length > 8 ? "…" + m.sender.id.slice(-8) : m.sender.id })
       : t("inbox-connectorthread.sender_unavailable")

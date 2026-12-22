@@ -15,7 +15,37 @@ case "$*" in
   "--profile work im chats get --chat-id oc_alpha --as user --format json")
     printf '%s\n' '{"data":{"chat_mode":"group","name":"Alpha"}}' ;;
   "--profile work im +chat-messages-list --chat-id oc_alpha --order desc --page-size 2 --no-reactions --as user --format json")
-    printf '%s\n' '{"data":{"messages":[{"message_id":"om_legacy","content":"Legacy body"}],"has_more":true,"page_token":"legacy_cursor"}}' ;;
+    printf '%s\n' '{
+      "ok": true,
+      "identity": "user",
+      "data": {
+        "messages": [
+          {
+            "message_id": "om_shortcut_post",
+            "chat_id": "oc_alpha",
+            "msg_type": "post",
+            "content": "Example title\nFirst paragraph\nSecond paragraph",
+            "create_time": "2030-01-01 12:01",
+            "sender": {"id": "ou_example_named", "id_type": "open_id", "sender_type": "user", "name": "Example Peer"},
+            "deleted": false,
+            "updated": false
+          },
+          {
+            "message_id": "om_shortcut_text",
+            "chat_id": "oc_alpha",
+            "msg_type": "text",
+            "content": "Example text",
+            "create_time": "2030-01-01 12:00",
+            "sender": {"id": "ou_example_unnamed", "id_type": "open_id", "sender_type": "user"},
+            "deleted": false,
+            "updated": false
+          }
+        ],
+        "total": 2,
+        "has_more": true,
+        "page_token": "legacy_cursor"
+      }
+    }' ;;
   '--profile work api GET /open-apis/im/v1/messages --params {"container_id":"oc_alpha","container_id_type":"chat","page_size":2,"sort_type":"ByCreateTimeDesc","with_sender_name":"true"} --as user --format json')
     case "$FAKE_MESSAGE" in
       wrong_chat)

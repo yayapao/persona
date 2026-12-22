@@ -145,8 +145,21 @@ func TestNodeReadDoesNotChangeLocalConnector(t *testing.T) {
 		t.Fatalf("legacy p2p listing changed: %v", err)
 	}
 	page, err := c.Thread(t.Context(), "larkcli:chat:oc_alpha", "", 2)
-	if err != nil || page.Before != "legacy_cursor" || page.Chat.Kind != "group" ||
-		len(page.Messages) != 1 || page.Messages[0].Text != "Legacy body" {
-		t.Fatalf("legacy thread projection changed: %+v %v", page, err)
+	if err != nil || page.Before != "legacy_cursor" || page.Chat.Kind != "group" || len(page.Messages) != 2 {
+		t.Fatalf("unexpected shortcut page: %+v %v", page, err)
+	}
+	for i, want := range []struct {
+		id, text, format, senderID, name string
+		minute                           int
+	}{
+		{"om_shortcut_text", "Example text", "", "ou_example_unnamed", "", 0},
+		{"om_shortcut_post", "Example title\nFirst paragraph\nSecond paragraph", "markdown", "ou_example_named", "Example Peer", 1},
+	} {
+		got := page.Messages[i]
+		at := time.Date(2030, time.January, 1, 12, want.minute, 0, 0, cliLocation())
+		if got.ID != want.id || got.Text != want.text || got.Format != want.format || !got.At.Equal(at) ||
+			got.Sender.ID != want.senderID || got.Sender.Name != want.name {
+			t.Fatalf("unexpected shortcut message %d: %+v", i, got)
+		}
 	}
 }
