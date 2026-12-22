@@ -1952,10 +1952,11 @@ func (n *Node) handleMethod(ctx context.Context, method string, params json.RawM
 		if err != nil {
 			return nil, &rpc.Error{Code: "invalid_request", Message: err.Error()}
 		}
-		n.larkReadOnce.Do(func() { n.larkReader = cliport.NewNodeReader("") })
-		if n.larkReader == nil {
+		factory := cliport.NodeReaderFactory(nodeModules())
+		if factory == nil {
 			return nil, &rpc.Error{Code: "node_unsupported", Message: "this Node build has no Feishu reader"}
 		}
+		n.larkReadOnce.Do(func() { n.larkReader = factory("") })
 		return n.larkReader.Call(ctx, method, req)
 	case "credential.gh_token": // the GitHub connector's token from this machine's gh login (credential.go)
 		var c struct {

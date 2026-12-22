@@ -60,9 +60,8 @@ type NodeReader interface {
 
 // Provider is what the lark module provides.
 type Provider struct {
-	NewNodeReader func(bin string) NodeReader
-	NewRunner     func(cfg cliwire.Config) Runner
-	NewConnector  func(cfg cliwire.Config) Connector
+	NewRunner    func(cfg cliwire.Config) Runner
+	NewConnector func(cfg cliwire.Config) Connector
 }
 
 var provided *Provider
@@ -106,10 +105,16 @@ func NewConnector(cfg cliwire.Config) Connector {
 	return provided.NewConnector(cfg)
 }
 
-// NewNodeReader returns the group reader when this build provides it. An empty bin uses lark-cli discovery.
-func NewNodeReader(bin string) NodeReader {
-	if provided == nil || provided.NewNodeReader == nil {
-		return nil
-	}
-	return provided.NewNodeReader(bin)
+var nodeReader = moduleswitch.NewPort[func(bin string) NodeReader]("cliport/node-reader")
+
+// ProvideNodeReader registers the group reader in the node composition root, also linked by the Manager binaries.
+func ProvideNodeReader(module string, newReader func(bin string) NodeReader) {
+	nodeReader.Provide(module, newReader)
+}
+
+// NodeReaderFactory returns the group reader factory when the build and runtime switch enable it.
+// An empty bin uses lark-cli executable discovery.
+func NodeReaderFactory(s moduleswitch.Set) func(bin string) NodeReader {
+	factory, _ := nodeReader.Get(s)
+	return factory
 }

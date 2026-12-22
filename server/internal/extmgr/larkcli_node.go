@@ -70,7 +70,9 @@ func larkNodeCall[T any](ctx context.Context, h *Manager, selection cliwire.Node
 			if cfg := h.cfg.Lark.CLI; cfg != nil {
 				bin = cfg.Bin
 			}
-			h.larkLocalReader = cliport.NewNodeReader(bin)
+			if factory := cliport.NodeReaderFactory(h.modules()); factory != nil {
+				h.larkLocalReader = factory(bin)
+			}
 		})
 		if h.larkLocalReader == nil {
 			return out, &rpc.Error{Code: "node_unsupported"}
@@ -163,6 +165,10 @@ func (h *Manager) larkNodeRoutes(api *http.ServeMux) {
 		selection, err := h.larkNodeSelection(ctx)
 		if err != nil {
 			writeLarkNodeError(w, err)
+			return
+		}
+		if r.URL.Query().Get("selection_only") == "1" {
+			writeJSON(w, map[string]any{"selection": selection})
 			return
 		}
 		probe := selection

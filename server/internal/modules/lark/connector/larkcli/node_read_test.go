@@ -3,6 +3,7 @@
 package larkcli
 
 import (
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"os"
@@ -16,45 +17,15 @@ import (
 )
 
 // The fake only accepts the exact commands used by the two read paths.
-const fakeNodeCLI = `#!/bin/sh
-case "$*" in
-  "--version"|"--profile work --version"|"--profile second --version"|"--profile absent --version")
-    printf 'lark-cli version %s\n' "${FAKE_VERSION:-1.0.100}" ;;
-  "profile list")
-    printf '%s\n' '[{"name":"work","appId":"synthetic-app","token":"synthetic-private-field"},{"name":"second"}]' ;;
-  "--profile work auth status --json"|"--profile second auth status --json")
-    printf '{"identities":{"user":{"status":"%s","openId":"ou_synthetic","scope":"%s"}}}\n' "${FAKE_LOGIN:-ready}" "${FAKE_SCOPE:-im:chat:read im:message:readonly im:message.group_msg:get_as_user}" ;;
-  "--profile work im +chat-list --types group --sort active_time --page-size 50 --as user --format json")
-    printf '%s\n' '{"data":{"chats":[{"chat_id":"oc_alpha","chat_mode":"group","name":"Alpha","description":"synthetic-private-field"},{"chat_id":"oc_dm","chat_mode":"p2p"},{"chat_id":"oc_unknown"}]}}' ;;
-  "--profile work im +chat-list --types p2p,group --sort active_time --page-size 30 --as user --format json")
-    printf '%s\n' '{"data":{"chats":[{"chat_id":"oc_dm","chat_mode":"p2p","name":"Legacy"}]}}' ;;
-  "--profile work im chats get --chat-id oc_dm --as user --format json")
-    printf '%s\n' '{"data":{"chat_mode":"p2p"}}' ;;
-  "--profile work im chats get --chat-id oc_alpha --as user --format json")
-    printf '%s\n' '{"data":{"chat_mode":"group","name":"Alpha"}}' ;;
-  "--profile work im +chat-messages-list --chat-id oc_alpha --order desc --page-size 2 --no-reactions --as user --format json")
-    printf '%s\n' '{"data":{"messages":[{"message_id":"om_legacy","content":"Legacy body"}],"has_more":true,"page_token":"legacy_cursor"}}' ;;
-  '--profile work api GET /open-apis/im/v1/messages --params {"container_id":"oc_alpha","container_id_type":"chat","page_size":2,"sort_type":"ByCreateTimeDesc","with_sender_name":"true"} --as user --format json')
-    case "$FAKE_MESSAGE" in
-      wrong_chat)
-        printf '%s\n' '{"data":{"items":[{"chat_id":"oc_other","message_id":"om_wrong","body":{"content":"cross-chat body"}}]}}' ;;
-      forbidden)
-        printf '%s\n' '{"ok":false,"error":{"type":"permission","missing_scopes":["im:message.group_msg:get_as_user","synthetic-private-field"]}}' >&2
-        exit 1 ;;
-      *)
-        printf '%s\n' '{"data":{"items":[{"chat_id":"oc_alpha","message_id":"om_2","msg_type":"text","sender":{"id":"ou_synthetic"},"body":{"content":"{\"text\":\"Newer\"}"}},{"chat_id":"oc_alpha","message_id":"om_1","msg_type":"image","body":{"content":"synthetic-private-field"}}],"has_more":true,"page_token":"synthetic-provider-cursor"}}' ;;
-    esac ;;
-  '--profile work api GET /open-apis/im/v1/messages --params {"container_id":"oc_alpha","container_id_type":"chat","page_size":2,"page_token":"synthetic-provider-cursor","sort_type":"ByCreateTimeDesc","with_sender_name":"true"} --as user --format json')
-    printf '%s\n' '{"data":{"items":[{"chat_id":"oc_alpha","message_id":"om_0","msg_type":"text","body":{"content":"{\"text\":\"Older\"}"}}]}}' ;;
-  *) exit 27 ;;
-esac
-`
+//
+//go:embed testdata/lark-cli-node.sh
+var fakeNodeCLI []byte
 
 func makeFakeNodeCLI(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "lark-cli")
-	if err := os.WriteFile(bin, []byte(fakeNodeCLI), 0700); err != nil {
+	if err := os.WriteFile(bin, fakeNodeCLI, 0700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir)

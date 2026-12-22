@@ -761,6 +761,11 @@ export interface LarkNodeView {
 
 const larkNodePath = "/connectors/larkcli/machine";
 
+export async function hasLarkNodeSelection(client: ScopedAssistantClient, signal: AbortSignal): Promise<boolean> {
+  const { selection } = await client.read<{ selection: LarkNodeSelection }>(larkNodePath + "?selection_only=1", { signal });
+  return Boolean(selection.profile);
+}
+
 export function larkNodeStatus(client: ScopedAssistantClient, probe?: LarkNodeSelection): Promise<LarkNodeView> {
   const query = probe ? "?" + new URLSearchParams({ ...probe }) : "";
   return client.request<LarkNodeView>(larkNodePath + query);

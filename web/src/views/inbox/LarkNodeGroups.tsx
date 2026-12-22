@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, errorText } from "../../lib/api";
-import { larkNodeGroups, loadThread, mergeOlder, reachMessage, type LarkNodeGroupPage, type ThreadPage } from "../../lib/connectors";
+import { hasLarkNodeSelection, larkNodeGroups, loadThread, mergeOlder, reachMessage, type LarkNodeGroupPage, type ThreadPage } from "../../lib/connectors";
 import { larkNodeStateLabel } from "../../lib/lark-node-labels";
+import { ownedAssistant } from "../../lib/scoped-assistant-api";
+import { useScopedAssistant } from "../../lib/useScopedAssistant";
 import { t } from "../../i18n";
 import { Button, Dialog, Loading } from "../../ui/atoms";
 import { ChatThread } from "./ConnectorThread";
@@ -20,6 +22,23 @@ export function LarkNodeGroupsButton({ manager, disabled }: { manager: string; d
       {open && <GroupPicker manager={manager} />}
     </Dialog>
   </>;
+}
+
+export function InboxLarkNodeGroups({ manager }: { manager: string }) {
+  const { client, routing } = useScopedAssistant(ownedAssistant(manager), "connector", "larkcli");
+  const [configured, setConfigured] = useState(false);
+
+  useEffect(() => {
+    const request = new AbortController();
+    setConfigured(false);
+    void hasLarkNodeSelection(client, request.signal).then(
+      (selected) => { if (!request.signal.aborted) setConfigured(selected); },
+      () => { if (!request.signal.aborted) setConfigured(false); },
+    );
+    return () => request.abort();
+  }, [client, routing]);
+
+  return configured ? <LarkNodeGroupsButton manager={manager} /> : null;
 }
 
 function GroupPicker({ manager }: { manager: string }) {

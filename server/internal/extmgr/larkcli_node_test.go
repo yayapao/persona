@@ -97,10 +97,12 @@ func TestLarkNodeConnectorRoutes(t *testing.T) {
 	}
 	// The Manager has no lark.cli configuration and no legacy connector.
 	localInstalled := false
+	localStatusCalls := 0
 	h.larkLocalReadOnce.Do(func() {
 		h.larkLocalReader = larkTestLocalReader(func(method string, req cliwire.NodeReadRequest) (any, error) {
 			switch method {
 			case cliwire.NodeReadStatus:
+				localStatusCalls++
 				if !localInstalled {
 					return cliwire.NodeReadState{State: "not_installed"}, nil
 				}
@@ -148,6 +150,11 @@ func TestLarkNodeConnectorRoutes(t *testing.T) {
 			t.Fatalf("expected %s in %s", s, body)
 		}
 	}
+	const selectionPath = machinePath + "?selection_only=1"
+	expect(request("GET", selectionPath, "", 200), `"selection":{"machine":"","profile":""}`)
+	if localStatusCalls != 0 {
+		t.Fatal("Inbox selection lookup ran a local CLI probe")
+	}
 	expect(request("GET", machinePath, "", 200), `"state":"not_installed"`)
 	expect(request("GET", groupsPath, "", 404), `"code":"no_machine"`)
 	expect(request("GET", machinePath+"?machine=old", "", 200), `"state":"node_unsupported"`)
@@ -156,6 +163,11 @@ func TestLarkNodeConnectorRoutes(t *testing.T) {
 	request("PUT", machinePath, `{"machine":"test-machine","profile":"--bot"}`, 400)
 	request("PUT", machinePath, `{"machine":"test-machine","profile":"work","argv":["send"]}`, 400)
 	request("PUT", machinePath, `{"machine":"test-machine","profile":"work"}`, 200)
+	beforeSelection := len(calls)
+	expect(request("GET", selectionPath, "", 200), `"selection":{"machine":"test-machine","profile":"work"}`)
+	if len(calls) != beforeSelection {
+		t.Fatal("Inbox selection lookup ran a remote CLI probe")
+	}
 	expect(request("GET", machinePath, "", 200), `"selection":{"machine":"test-machine","profile":"work"}`)
 	var groups struct {
 		Groups []struct {

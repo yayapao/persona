@@ -94,6 +94,8 @@ if [[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]]; then
 fi
 
 step 2 "isolated Codex hook boundary and core task execution"
+with_isolated_homes python3 -I "$ROOT/scripts/test/lark-node-stdio.py" "$ROOT/build/lal/bin/persona-node" \
+  "$ROOT/server/internal/modules/lark/connector/larkcli/testdata/lark-cli-node.sh"
 hook_output="$(
   printf '%s' '{"session_id":"11111111-1111-4111-8111-111111111111","hook_event_name":"PostToolUse","tool_name":"Bash","tool_use_id":"synthetic","cwd":"/tmp"}' |
     with_isolated_homes "$ROOT/build/lal/bin/persona-node" codex-hook
