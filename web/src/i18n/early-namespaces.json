@@ -541,6 +541,8 @@
   "notify.question_title",
   "notify.screen_title",
   "seen-rows.clear_seen",
+  "settings-integrations.lark_node_",
+
   "spaces.chat_count",
   "spaces.collapse_space",
   "spaces.edit_md_for",
