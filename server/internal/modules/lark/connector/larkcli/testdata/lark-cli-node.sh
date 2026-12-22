@@ -1,7 +1,7 @@
 #!/bin/sh
 case "$*" in
   "--version"|"--profile work --version"|"--profile second --version"|"--profile absent --version")
-    printf 'lark-cli version %s\n' "${FAKE_VERSION:-1.0.100}" ;;
+    printf 'lark-cli version %s\n' "${FAKE_VERSION:-1.0.101}" ;;
   "profile list")
     printf '%s\n' '[{"name":"work","appId":"synthetic-app","token":"synthetic-private-field"},{"name":"second"}]' ;;
   "--profile work auth status --json"|"--profile second auth status --json")
@@ -24,9 +24,9 @@ case "$*" in
         printf '%s\n' '{"ok":false,"error":{"type":"permission","missing_scopes":["im:message.group_msg:get_as_user","synthetic-private-field"]}}' >&2
         exit 1 ;;
       *)
-        printf '%s\n' '{"data":{"items":[{"chat_id":"oc_alpha","message_id":"om_2","msg_type":"text","sender":{"id":"ou_synthetic"},"body":{"content":"{\"text\":\"Newer\"}"}},{"chat_id":"oc_alpha","message_id":"om_1","msg_type":"image","body":{"content":"synthetic-private-field"}}],"has_more":true,"page_token":"synthetic-provider-cursor"}}' ;;
+        printf '%s\n' '{"ok":true,"data":{"items":[{"chat_id":"oc_alpha","message_id":"om_2","msg_type":"post","create_time":"1893499200000","sender":{"id":"ou_synthetic","id_type":"open_id","sender_type":"user","sender_name":"Synthetic Sender","tenant_key":"synthetic-private-field"},"body":{"content":"{\"title\":\"Example title\",\"content\":[[{\"tag\":\"text\",\"text\":\"First line \"},{\"tag\":\"a\",\"text\":\"linked label\",\"href\":\"https://example.com/synthetic-private-field\"}],[{\"tag\":\"img\",\"image_key\":\"synthetic-private-field\"},{\"tag\":\"text\",\"text\":\"Second line\"}]]}"}},{"chat_id":"oc_alpha","message_id":"om_1","msg_type":"image","create_time":"1893499140000","sender":{"id":"ou_example_peer","id_type":"open_id","sender_name":""},"body":{"content":"{\"image_key\":\"synthetic-private-field\"}"}}],"has_more":true,"page_token":"synthetic-provider-cursor"}}' ;;
     esac ;;
   '--profile work api GET /open-apis/im/v1/messages --params {"container_id":"oc_alpha","container_id_type":"chat","page_size":2,"page_token":"synthetic-provider-cursor","sort_type":"ByCreateTimeDesc","with_sender_name":"true"} --as user --format json')
-    printf '%s\n' '{"data":{"items":[{"chat_id":"oc_alpha","message_id":"om_0","msg_type":"text","body":{"content":"{\"text\":\"Older\"}"}}]}}' ;;
+    printf '%s\n' '{"data":{"items":[{"chat_id":"oc_alpha","message_id":"om_0","msg_type":"text","create_time":"1893499080000","sender":{"id":"ou_example_peer","id_type":"open_id","name":"Example Peer"},"body":{"content":"{\"text\":\"Older\"}"}}]}}' ;;
   *) exit 27 ;;
 esac

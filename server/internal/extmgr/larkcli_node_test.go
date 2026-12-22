@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nwverse/persona/server/internal/assistantwire"
 	"github.com/nwverse/persona/server/internal/cliport"
@@ -82,8 +83,11 @@ func TestLarkNodeConnectorRoutes(t *testing.T) {
 				t.Fatalf("unexpected read request: %+v", req)
 			}
 			*out.(*connectorwire.ThreadPage) = connectorwire.ThreadPage{
-				Chat:     connectorwire.ThreadChat{ID: req.ChatID, Kind: "group", Reply: "should_not_escape"},
-				Messages: []connectorwire.ThreadMessage{{ID: "om_synthetic", Text: "Synthetic text"}},
+				Chat: connectorwire.ThreadChat{ID: req.ChatID, Kind: "group", Reply: "should_not_escape"},
+				Messages: []connectorwire.ThreadMessage{{
+					ID: "om_synthetic", Text: "Synthetic text", At: time.Date(2030, 1, 1, 12, 0, 0, 0, time.UTC),
+					Sender: connectorwire.ThreadPerson{ID: "ou_synthetic", Name: "Synthetic Sender"},
+				}},
 			}
 		default:
 			t.Fatalf("unexpected Node method %q", method)
@@ -180,7 +184,9 @@ func TestLarkNodeConnectorRoutes(t *testing.T) {
 	thread := groups.Groups[0].Thread
 	const threadPath = "/api/v1/connectors/larkcli/thread?thread="
 	page := request("GET", threadPath+url.QueryEscape(thread), "", 200)
-	expect(page, "Synthetic text")
+	expect(page, `"text":"Synthetic text"`)
+	expect(page, `"at":"2030-01-01T12:00:00Z"`)
+	expect(page, `"sender":{"id":"ou_synthetic","name":"Synthetic Sender"}`)
 	if strings.Contains(page, "should_not_escape") {
 		t.Fatal("read-only thread exposed a reply action")
 	}

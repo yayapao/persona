@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nwverse/persona/server/internal/cliwire"
 	"github.com/nwverse/persona/server/internal/connectorwire"
@@ -58,7 +59,7 @@ func TestNodeGroupReads(t *testing.T) {
 	}
 	req := cliwire.NodeReadRequest{Profile: "work"}
 	status := call(cliwire.NodeReadStatus, req).(cliwire.NodeReadState)
-	if status.State != "ok" || status.Version != "1.0.100" || len(status.Profiles) != 2 {
+	if status.State != "ok" || status.Version != "1.0.101" || len(status.Profiles) != 2 {
 		t.Fatalf("unexpected status: %+v", status)
 	}
 	groups := call(cliwire.NodeReadGroups, req).(cliwire.NodeReadGroupPage)
@@ -73,12 +74,17 @@ func TestNodeGroupReads(t *testing.T) {
 	page := call(cliwire.NodeReadThread, req).(connectorwire.ThreadPage)
 	if page.Before == "" || page.Chat.Kind != "group" || page.Chat.Reply != "" || len(page.Messages) != 2 ||
 		page.Messages[0].ID != "om_1" || page.Messages[0].Text != "" || len(page.Messages[0].Media) != 0 ||
-		!page.Messages[1].Mine || page.Messages[1].Text != "Newer" {
+		page.Messages[0].Sender.ID != "ou_example_peer" || page.Messages[0].Sender.Name != "" ||
+		!page.Messages[0].At.Equal(time.UnixMilli(1893499140000)) ||
+		!page.Messages[1].Mine || page.Messages[1].Sender.Name != "Synthetic Sender" ||
+		page.Messages[1].Text != "Example title\nFirst line linked label\nSecond line" ||
+		page.Messages[1].Format != "" || !page.Messages[1].At.Equal(time.UnixMilli(1893499200000)) {
 		t.Fatalf("unexpected first page: %+v", page)
 	}
 	req.Before = page.Before
 	older := call(cliwire.NodeReadThread, req).(connectorwire.ThreadPage)
-	if older.Before != "" || len(older.Messages) != 1 || older.Messages[0].Text != "Older" {
+	if older.Before != "" || len(older.Messages) != 1 || older.Messages[0].Text != "Older" ||
+		older.Messages[0].Sender.Name != "Example Peer" || !older.Messages[0].At.Equal(time.UnixMilli(1893499080000)) {
 		t.Fatalf("unexpected older page: %+v", older)
 	}
 	for _, other := range []cliwire.NodeReadRequest{

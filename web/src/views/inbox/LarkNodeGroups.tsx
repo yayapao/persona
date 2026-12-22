@@ -139,6 +139,6 @@ function GroupConversation({ manager, group, onBack }: {
     </div>
     {error && <p role="alert" className="text-label text-red">{error}</p>}
     {!page && busy && <Loading />}
-    {page && <ChatThread id="larkcli" page={page} older={busy} readOnly onOlder={() => void load(page.before)} onReach={reach} />}
+    {page && <ChatThread id="larkcli" page={page} older={busy} readOnly feishuGroupRead onOlder={() => void load(page.before)} onReach={reach} />}
   </div>;
 }

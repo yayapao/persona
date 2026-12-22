@@ -56,7 +56,7 @@ def verify(binary: Path, fixture: Path) -> None:
 
             try:
                 status = call("larkcli.read.status", profile="work")
-                assert status["state"] == "ok" and status["version"] == "1.0.100"
+                assert status["state"] == "ok" and status["version"] == "1.0.101"
                 assert "work" in status["profiles"]
                 print("[lark-node] status and profiles passed")
 
@@ -70,7 +70,12 @@ def verify(binary: Path, fixture: Path) -> None:
                 first = call("larkcli.read.thread", **thread)
                 assert first["chat"]["kind"] == "group" and not first["chat"].get("reply")
                 assert [m["id"] for m in first["messages"]] == ["om_1", "om_2"]
-                assert first["messages"][1]["text"] == "Newer"
+                unnamed, post = first["messages"]
+                assert not unnamed.get("text") and unnamed["sender"] == {"id": "ou_example_peer", "name": ""}
+                assert post["text"] == "Example title\nFirst line linked label\nSecond line"
+                assert post["sender"] == {"id": "ou_synthetic", "name": "Synthetic Sender"}
+                assert post["at"] == "2030-01-01T12:00:00Z"
+                assert not post.get("format") and not post.get("media")
                 earlier = call("larkcli.read.thread", before=first["before"], **thread)
                 assert [m["text"] for m in earlier["messages"]] == ["Older"]
                 assert not earlier.get("before")

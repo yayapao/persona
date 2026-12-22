@@ -5,6 +5,7 @@ package larkcli
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -563,7 +564,11 @@ func (r *Runner) ListGroupMessages(ctx context.Context, chatID, before string, l
 		Items []struct {
 			Message
 			SenderName string `json:"sender_name"`
-			Body       struct {
+			Sender     struct {
+				Sender
+				NameFromAPI string `json:"sender_name"`
+			} `json:"sender"`
+			Body struct {
 				Content json.RawMessage `json:"content"`
 			} `json:"body"`
 		} `json:"items"`
@@ -579,18 +584,72 @@ func (r *Runner) ListGroupMessages(ctx context.Context, chatID, before string, l
 		if message.ChatID != chatID {
 			return MessagePage{}, cliError(KindOther, errors.New("group message response belongs to another chat"))
 		}
-		if message.Sender.Name == "" {
-			message.Sender.Name = item.SenderName
-		}
-		message.Content = item.Body.Content
-		// Only a text body is projected. Other body types may carry resource
-		// handles, forwarded messages or rich card payloads.
-		if message.MsgType != "text" {
-			message.Content = nil
+		message.Sender = item.Sender.Sender
+		message.Sender.Name = cmp.Or(strings.TrimSpace(message.Sender.Name),
+			strings.TrimSpace(item.Sender.NameFromAPI), strings.TrimSpace(item.SenderName))
+		// Project only visible text. Do not pass resource handles, forwarded
+		// messages or card payloads across the Node boundary.
+		message.Content = nil
+		switch message.MsgType {
+		case "text":
+			message.Content = item.Body.Content
+		case "post":
+			message.Content, _ = json.Marshal(map[string]string{"text": groupPostText(item.Body.Content)})
 		}
 		page.Messages = append(page.Messages, message)
 	}
 	return oldestFirst(page), nil
+}
+
+type groupPost struct {
+	Title   string `json:"title"`
+	Content [][]struct {
+		Tag      string `json:"tag"`
+		Text     string `json:"text"`
+		UserName string `json:"user_name"`
+	} `json:"content"`
+}
+
+func groupPostText(body json.RawMessage) string {
+	var encoded string
+	if json.Unmarshal(body, &encoded) == nil {
+		body = json.RawMessage(encoded)
+	}
+	var post struct {
+		groupPost
+		ZhCN groupPost `json:"zh_cn"`
+		EnUS groupPost `json:"en_us"`
+		JaJP groupPost `json:"ja_jp"`
+	}
+	if json.Unmarshal(body, &post) != nil {
+		return ""
+	}
+	for _, candidate := range []groupPost{post.groupPost, post.ZhCN, post.EnUS, post.JaJP} {
+		var lines []string
+		if title := strings.TrimSpace(candidate.Title); title != "" {
+			lines = append(lines, title)
+		}
+		for _, row := range candidate.Content {
+			var line strings.Builder
+			for _, element := range row {
+				switch element.Tag {
+				case "text", "a", "md", "code_block":
+					line.WriteString(element.Text)
+				case "at":
+					if element.UserName != "" {
+						line.WriteString("@" + element.UserName)
+					}
+				}
+			}
+			if text := strings.TrimSpace(line.String()); text != "" {
+				lines = append(lines, text)
+			}
+		}
+		if len(lines) > 0 {
+			return strings.Join(lines, "\n")
+		}
+	}
+	return ""
 }
 
 func oldestFirst(page MessagePage) MessagePage {

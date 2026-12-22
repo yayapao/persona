@@ -153,7 +153,7 @@ func threadFromMessages(thread, chatID, topic string, source adapter.MessagePage
 			text = ""
 		}
 		format := ""
-		if m.MsgType == "post" || m.MsgType == "interactive" {
+		if !groupOnly && (m.MsgType == "post" || m.MsgType == "interactive") {
 			format = "markdown"
 		}
 		out := connectorwire.ThreadMessage{ID: m.MessageID, At: conversationTime(m.CreateTime), Sender: connectorwire.ThreadPerson{ID: m.Sender.ID, Name: m.Sender.Name}, Mine: mine, Text: text, Format: format, Edited: m.Updated, Media: messageImage(m)}
