@@ -7,7 +7,7 @@
 // Reporting never throws and never reports itself.
 
 import type { ErrorBreadcrumb, ErrorException, ErrorFrame, ErrorLevel, ErrorReport } from "./extension-wire";
-import { listenForWindowErrors, setErrorSink, type ErrorSink } from "./error-hook";
+import { listenForWindowErrors, routePattern, setErrorSink, type ErrorSink } from "./error-hook";
 
 export const ERROR_REPORTS_FEATURE = "error_reports";
 export const QUEUE_KEY = "persona.errorReports";
@@ -62,6 +62,8 @@ export function pathPattern(path: string): string {
   const p = urlPath(path).replace(/^\/api\/v1(?=\/|$)/, "");
   return p.split("/").map((seg) => (seg === "" || API_WORDS.has(seg) ? seg : ":id")).join("/") || "/";
 }
+
+routePattern.sanitize = pathPattern;
 
 // ── stacks ─────────────────────────────────────────────
 

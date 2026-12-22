@@ -1,3 +1,5 @@
+import { contentTypeEssence, routePattern } from "./error-hook";
+
 // Exact persisted keys, not a prefix rewrite: user keys and message content are never migrated.
 const STORAGE_ALIASES: Record<string, string> = Object.assign(Object.create(null), {
   "persona.token": "jarvis.token",
@@ -123,10 +125,37 @@ export function removeStoredValue(key: string, store?: Storage) {
 }
 
 /** Credentials are written as one logical pair; changing the token cannot inherit an unrelated token id. */
-export function storeCredentials(token: string, tokenId?: string, store?: Storage) {
+export type SignOutReason = "http_401" | "ws_4001" | "user_logout" | "linked_token_auth_failed";
+
+/** Non-identifying facts about the HTTP refusal that ended a session. `route` is sanitized again before persistence. */
+export interface SignOutDiagnostics {
+  route?: string;
+  status?: number;
+  contentType?: string;
+  isJson?: boolean;
+}
+
+function signOutRecord(reason: SignOutReason, details: SignOutDiagnostics | undefined): Record<string, unknown> {
+  const record: Record<string, unknown> = { reason, timestamp: Date.now() };
+  if (reason === "http_401" && details) {
+    const route = typeof details.route === "string" ? routePattern.sanitize?.(details.route) : undefined;
+    if (route) record.route = route;
+    if (Number.isInteger(details.status)) record.status = details.status;
+    if (typeof details.contentType === "string") record.contentType = contentTypeEssence(details.contentType);
+    if (typeof details.isJson === "boolean") record.isJson = details.isJson;
+  }
+  return record;
+}
+
+export function storeCredentials(token: string, tokenId?: string, store?: Storage, reason: SignOutReason = "user_logout", details?: SignOutDiagnostics) {
   if (!token) {
     const s = store ?? browserStorage();
     if (!s) return;
+    try {
+      if (storedCredentials(s).token) s.setItem("persona.lastSignOut", JSON.stringify(signOutRecord(reason, details)));
+    } catch {
+      // Diagnostics must never block removal.
+    }
     for (const key of ["persona.token", STORAGE_ALIASES["persona.token"], "persona.tokenId", STORAGE_ALIASES["persona.tokenId"]]) {
       try {
         s.removeItem(key);

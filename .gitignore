@@ -19,8 +19,11 @@ __pycache__/
 /server/internal/runtimepkg/dist/*
 !/server/internal/runtimepkg/dist/README.md
 
-# Existing local desktop build products are not part of this branch.
-/desktop/
+# Desktop dependencies and generated products stay local.
+/desktop/node_modules/
+/desktop/dist/
+/desktop/dist-preload/
+/desktop/release/
 
 # Signing material never belongs in Git.
 *.p8

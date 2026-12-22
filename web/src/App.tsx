@@ -281,9 +281,9 @@ export function App() {
   }, [joinToken]);
 
   useEffect(() => {
-    handleUnauthorized(() => {
+    handleUnauthorized((reason, diagnostics) => {
       const wasTemporary = isTemporaryViewSession();
-      setToken("");
+      setToken("", undefined, reason!, diagnostics);
       reset();
       // and the notch island's agents (#7669), as signing out clears them: not left to the shell's unmount
       clearDesktopIsland();

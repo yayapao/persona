@@ -68,7 +68,11 @@ assert data["programs"] == ["personad", "persona-node", "persona-hub", "persona-
 assert data["files"]["bin/personad"]
 PY
 
-with_isolated_homes env PERSONA_LAL_PORT="$PORT" PERSONA_LAL_PG_PORT="$PGPORT" \
+# Launch run-isolated as the background PID itself (rather than through the
+# shell-function wrapper) so stop_run's TERM reaches its EXIT cleanup and the
+# temporary PostgreSQL process cannot outlive the acceptance run.
+env "${TOOL_ENV[@]}" HOME="$TEST_HOME" PERSONA_HOME="$TEST_HOME" CODEX_HOME="$TEST_CODEX_HOME" \
+  GOMODCACHE="$MODULE_CACHE" PERSONA_LAL_PORT="$PORT" PERSONA_LAL_PG_PORT="$PGPORT" \
   bash "$ROOT/deploy/lal/run-isolated.sh" >"$TMP/run.log" 2>&1 &
 RUN_PID=$!
 BASE="http://127.0.0.1:$PORT"
@@ -85,6 +89,9 @@ done
 with_isolated_homes curl -q --fail --silent --max-time 5 "$BASE/healthz" >/dev/null
 with_isolated_homes curl -q --fail --silent --max-time 5 "$BASE/" >"$TMP/index.html"
 grep -Eiq '<!doctype html|<html' "$TMP/index.html"
+if [[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]]; then
+  bash "$ROOT/deploy/macos/test-isolated.sh"
+fi
 
 step 2 "isolated Codex hook boundary and core task execution"
 hook_output="$(
@@ -151,6 +158,7 @@ import sys
 
 for raw in sys.argv[1:]:
     probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
         probe.bind(("127.0.0.1", int(raw)))
     except OSError as error:

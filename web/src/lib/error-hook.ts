@@ -69,6 +69,15 @@ export function requestCrumb(method: string, path: string, status: number) {
   sink?.request(method, path, status);
 }
 
+/** The lazy error reporter owns the full API word list; sign-out diagnostics use it once available. */
+export const routePattern: { sanitize?: (path: string) => string } = {};
+
+/** The media type of a Content-Type header without parameters (charset, boundary), lower-cased. */
+export function contentTypeEssence(value: string | null | undefined): string {
+  const essence = (value ?? "").split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  return /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/.test(essence) ? essence : "";
+}
+
 /** What an error boundary caught, with its component stack. A chunk that would not load (a redeployed hub) is a
  *  warning, a render crash fatal. */
 export function reportBoundary(error: unknown, boundary: string, chunk: boolean, componentStack?: string | null) {
