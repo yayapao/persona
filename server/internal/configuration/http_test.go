@@ -199,14 +199,13 @@ type languageWriter struct {
 func (w languageWriter) Lang() i18n.Lang { return w.language }
 
 func TestHTTPErrorLocalization(t *testing.T) {
-	seen := map[string]bool{}
+	const want = "设置已在其他位置更改，请重新加载并核对你的更改后再保存。"
 	for _, lang := range []i18n.Lang{"en", "zh-Hans", "ja"} {
 		w := languageWriter{httptest.NewRecorder(), lang}
 		writeError(w, &Error{Code: "configuration_conflict"})
 		var e Error
-		if err := json.Unmarshal(w.Body.Bytes(), &e); err != nil || e.Code != "configuration_conflict" || e.Message == "" || strings.Contains(e.Message, "configuration.") || seen[e.Message] {
+		if err := json.Unmarshal(w.Body.Bytes(), &e); err != nil || e.Code != "configuration_conflict" || e.Message != want {
 			t.Fatalf("%s: %s, %v", lang, w.Body.String(), err)
 		}
-		seen[e.Message] = true
 	}
 }
