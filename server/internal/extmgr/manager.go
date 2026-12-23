@@ -204,6 +204,8 @@ type Manager struct {
 	connectorChanges         sync.Map // connector ID -> *connectorChange
 	connectorSettingsPending atomic.Bool
 	larkCLIRefreshMu         sync.Mutex
+	larkLocalReadOnce        sync.Once
+	larkLocalReader          cliport.NodeReader
 	larkCLIRecovery          larkCLIRecovery
 	larkDocs                 larkDocsProbe // whether lark-cli runs here, for the document reader (lark_docs.go)
 	// imessageSettingsMu serializes the Messages settings/delete transitions with applyIMessage. The documented

@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nwverse/persona/server/internal/cliwire"
 	"github.com/nwverse/persona/server/internal/connector"
 	"github.com/nwverse/persona/server/internal/extwire"
 	"github.com/nwverse/persona/server/internal/proto"
@@ -117,6 +118,10 @@ func (h *Manager) connectorThreadRoutes(api *http.ServeMux) {
 	api.HandleFunc("GET /api/v1/connectors/{id}/thread", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		thread := q.Get("thread")
+		if r.PathValue("id") == cliwire.ConnectorID && strings.HasPrefix(thread, cliwire.NodeThreadPrefix) {
+			h.larkNodeThread(w, r, thread)
+			return
+		}
 		if page, ok := h.noConversation(r.Context(), r.PathValue("id"), thread); ok {
 			writeJSON(w, page)
 			return
@@ -203,6 +208,10 @@ func (h *Manager) connectorThreadRoutes(api *http.ServeMux) {
 		}
 		if err := decodeJSONBody(w, r, &in, 1<<20); err != nil || in.Thread == "" || strings.TrimSpace(in.Text) == "" {
 			writeBodyErr(w, err, errors.New("thread and text are required"))
+			return
+		}
+		if c.ID() == cliwire.ConnectorID && strings.HasPrefix(in.Thread, cliwire.NodeThreadPrefix) {
+			writeLarkNodeError(w, &rpc.Error{Code: "no_permission"})
 			return
 		}
 		a, ok := connector.As[connector.Actions](c)

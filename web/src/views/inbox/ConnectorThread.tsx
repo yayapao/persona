@@ -379,15 +379,16 @@ function OlderButton({ busy, onClick }: { busy: boolean; onClick: () => void }) 
 
 // ── a chat app's conversation (Telegram) ─────────────────
 
-function ChatThread({ id, page, older, readOnly = false, onOlder, onReach, onSend }: {
+export function ChatThread({ id, page, older, readOnly = false, feishuGroupRead = false, onOlder, onReach, onSend }: {
   id: string;
   page: ThreadPage;
   older: boolean;
   readOnly?: boolean;
+  feishuGroupRead?: boolean;
   onOlder: () => void;
   /** Whether the message was reached; undefined when busy, retired or the read already reported its failure. */
   onReach: (id: string) => Promise<boolean | undefined>;
-  onSend: (text: string, replyTo?: ThreadMessage) => Promise<boolean>;
+  onSend?: (text: string, replyTo?: ThreadMessage) => Promise<boolean>;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [replyTo, setReplyTo] = useState<ThreadMessage | null>(null);
@@ -443,41 +444,53 @@ function ChatThread({ id, page, older, readOnly = false, onOlder, onReach, onSen
           }} />}
           {!page.messages.length && <p className="py-10 text-center text-tree-row text-ink-3">{t("inbox-connectorthread.empty")}</p>}
           {page.messages.map((m, i) => (
-            <Bubble key={m.id} id={id} m={m} head={startsGroup(m, page.messages[i - 1])} group={group} lit={flash?.id === m.id}
+            <Bubble key={m.id} id={id} m={m} group={group} lit={flash?.id === m.id} feishuGroupRead={feishuGroupRead}
+              head={startsGroup(m, page.messages[i - 1]) || id === "larkcli" && (!m.sender.id || m.sender.name !== page.messages[i - 1]?.sender.name)}
               onQuote={m.reply_to?.id ? () => void jump(m.reply_to!.id) : undefined} onReply={!readOnly && page.chat.reply && detailPlacement.showReplyQuote ? () => setReplyTo(m) : undefined} />
           ))}
         </div>
       </div>
-      {!readOnly && page.chat.reply ? (
+      {!readOnly && page.chat.reply && onSend ? (
         <ThreadComposer placeholder={t("inbox-connectorthread.send_to", { name: page.chat.name })} replyTo={replyTo} onClearReply={() => setReplyTo(null)} onSend={onSend} />
       ) : null}
     </div>
   );
 }
 
-function Bubble({ id, m, head, group, lit, onQuote, onReply }: {
+function Bubble({ id, m, head, group, lit, feishuGroupRead, onQuote, onReply }: {
   id: string;
   m: ThreadMessage;
   head: boolean;
   group: boolean;
+  feishuGroupRead: boolean;
   /** A quote just led back here. */
   lit?: boolean;
   /** Back to the message its quote answers. */
   onQuote?: () => void;
   onReply?: () => void;
 }) {
-  if (m.event) return <p data-mid={m.id} className="px-2 py-2 text-center text-submeta text-ink-3">{m.text || t("inbox-connectorthread.message_unavailable")}</p>;
+  const time = clock(feishuGroupRead && m.at.startsWith("0001-") ? "" : m.at);
+  const when = <time dateTime={time ? m.at : undefined}>{time || (feishuGroupRead ? t("inbox-connectorthread.time_unavailable") : "")}</time>;
+  if (m.event) return <p data-mid={m.id} className="px-2 py-2 text-center text-submeta text-ink-3">
+    {m.text || t("inbox-connectorthread.message_unavailable")}{feishuGroupRead && <> · {when}</>}
+  </p>;
   const mine = !!m.mine;
+  const sender = m.sender.name || (id === "larkcli"
+    ? m.sender.id
+      ? t("inbox-connectorthread.sender_id", { id: m.sender.id.length > 8 ? "…" + m.sender.id.slice(-8) : m.sender.id })
+      : t("inbox-connectorthread.sender_unavailable")
+    : t("inbox-connectorthread.unknown_sender"));
+  const text = feishuGroupRead && !m.text?.trim() ? t("inbox-connectorthread.message_unavailable") : m.text;
   // The content component validates the full envelope once; layout only needs a candidate check.
-  const larkCard = id === "larkcli" && /^\s*<card(?:\s|>)/.test(m.text || "");
+  const larkCard = !feishuGroupRead && id === "larkcli" && /^\s*<card(?:\s|>)/.test(m.text || "");
   const pictures = (m.media ?? []).filter((x) => (x.kind === "image" || x.kind === "sticker" || x.kind === "video") && (x.ref || x.thumb));
   const others = (m.media ?? []).filter((x) => !pictures.includes(x));
-  const bare = !m.text && !m.reply_to && !others.length; // only pictures: no bubble around them
+  const bare = !text && !m.reply_to && !others.length; // only pictures: no bubble around them
   return (
     <div data-mid={m.id} className={cx("group/msg flex items-start gap-2 rounded-[16px] motion-safe:transition-colors motion-safe:duration-300", head || larkCard ? "mt-2.5" : "mt-0.5", mine && "flex-row-reverse", lit && "bg-accent-tint")}>
       {!mine && <span className="w-8 shrink-0">{(head || larkCard) && <Monogram name={m.sender.name} size={32} avatarURL={m.sender.avatar_url} src={m.sender.avatar ? mediaURL(id, m.sender.avatar) : undefined} />}</span>}
       <div className={cx("flex min-w-0 flex-col", larkCard ? "w-full max-w-full" : "max-w-[78%]", mine ? "items-end" : "items-start")}>
-        {(head || larkCard) && (group || id === "larkcli") && !mine && <span className="mb-0.5 px-1 text-submeta font-medium text-ink-2">{m.sender.name || t("inbox-connectorthread.unknown_sender")}</span>}
+        {(head || larkCard) && (group || id === "larkcli") && (!mine || feishuGroupRead) && <span className="mb-0.5 px-1 text-submeta font-medium text-ink-2">{sender}</span>}
         {pictures.map((x, i) => <Picture key={i} id={id} media={x} />)}
         {larkCard ? <div className="w-full min-w-0">
           {m.reply_to &&
@@ -503,11 +516,13 @@ function Bubble({ id, m, head, group, lit, onQuote, onReply }: {
                 <span className="truncate">{mediaLine(x)}</span>
               </p>
             ))}
-            {m.text && (id === "larkcli" ? <LarkInboxContent key={m.id} text={m.text} markdown={m.format === "markdown"} /> : m.format === "markdown" ? <Markdown text={m.text} small askImages /> : <span className="whitespace-pre-wrap select-text">{m.text}</span>)}
+            {text && (!feishuGroupRead && id === "larkcli" ? <LarkInboxContent key={m.id} text={text} markdown={m.format === "markdown"} />
+              : !feishuGroupRead && m.format === "markdown" ? <Markdown text={text} small askImages />
+              : <span className="whitespace-pre-wrap select-text">{text}</span>)}
           </div>
         )}
         <span className="mt-0.5 flex items-center gap-1.5 px-1 text-[10.5px] text-ink-3 tabular-nums">
-          {clock(m.at)}
+          {when}
           {m.edited && <span>{t("inbox-connectorthread.edited")}</span>}
           {onReply && (
             // ui-placement-ok: renders projected core/inbox.reply-quote trigger on thread messages

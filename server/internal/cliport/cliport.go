@@ -53,6 +53,11 @@ type Connector interface {
 	ObserveReply(ctx context.Context, watch connectorwire.LarkReplyWatch) (connectorwire.LarkReplyObservation, error)
 }
 
+// NodeReader is the fixed group-only surface implemented by the CLI adapter.
+type NodeReader interface {
+	Call(context.Context, string, cliwire.NodeReadRequest) (any, error)
+}
+
 // Provider is what the lark module provides.
 type Provider struct {
 	NewRunner    func(cfg cliwire.Config) Runner
@@ -98,4 +103,18 @@ func NewConnector(cfg cliwire.Config) Connector {
 		return nil
 	}
 	return provided.NewConnector(cfg)
+}
+
+var nodeReader = moduleswitch.NewPort[func(bin string) NodeReader]("cliport/node-reader")
+
+// ProvideNodeReader registers the group reader in the node composition root, also linked by the Manager binaries.
+func ProvideNodeReader(module string, newReader func(bin string) NodeReader) {
+	nodeReader.Provide(module, newReader)
+}
+
+// NodeReaderFactory returns the group reader factory when the build and runtime switch enable it.
+// An empty bin uses lark-cli executable discovery.
+func NodeReaderFactory(s moduleswitch.Set) func(bin string) NodeReader {
+	factory, _ := nodeReader.Get(s)
+	return factory
 }

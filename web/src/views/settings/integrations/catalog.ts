@@ -435,7 +435,7 @@ export function buildIntegrationCatalog(input: IntegrationCatalogInput): Integra
         : larkcliConnector
           ? connectorSummary(larkcliConnector)
           : t("settings-connectors.status_unknown");
-    const name = bot?.bot_name || feishuChannel?.name || t("settings-feishubot.title");
+    const name = t("settings-connectors.lark");
     const description = t("settings-integrations.feishu_bot_description");
     const subtitle = (feishuChannel?.state === "error" && feishuChannel.error)
       || (larkcliConnector?.status === "error" && larkcliConnector.error)

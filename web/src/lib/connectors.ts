@@ -621,10 +621,10 @@ export function isGitHubThread(c?: ThreadChat): boolean {
 export const THREAD_PAGE = 30;
 
 /** `manager`: whose connector it is (an inbox item's, docs/assistant/managers.md "Clients"; none: the default's). */
-export function loadThread(id: string, thread: string, before = "", manager?: string): Promise<ThreadPage> {
+export function loadThread(id: string, thread: string, before = "", manager?: string, signal?: AbortSignal): Promise<ThreadPage> {
   const q = new URLSearchParams({ thread, limit: String(THREAD_PAGE) });
   if (before) q.set("before", before);
-  return api<ThreadPage>(`/connectors/${enc(id)}/thread?${q}`, { headers: itemHeaders(manager) });
+  return api<ThreadPage>(`/connectors/${enc(id)}/thread?${q}`, { headers: itemHeaders(manager), signal });
 }
 
 export function replyInThread(id: string, body: { thread: string; action: string; text: string; reply_to?: string }, manager?: string): Promise<unknown> {
@@ -743,4 +743,45 @@ export async function reachMessage(have: ThreadPage, id: string, older: (before:
   let page = have;
   for (let i = 0; i < pages && !page.messages.some((m) => m.id === id) && page.before; i++) page = mergeOlder(page, await older(page.before));
   return { page, found: page.messages.some((m) => m.id === id) };
+}
+
+export interface LarkNodeSelection {
+  machine: string;
+  profile: string;
+}
+
+export interface LarkNodeView {
+  selection: LarkNodeSelection;
+  machines: { id: string; name: string; online: boolean }[];
+  state: string;
+  version?: string;
+  profiles: string[] | null;
+  missing?: string[];
+}
+
+const larkNodePath = "/connectors/larkcli/machine";
+
+export async function hasLarkNodeSelection(client: ScopedAssistantClient, signal: AbortSignal): Promise<boolean> {
+  const { selection } = await client.read<{ selection: LarkNodeSelection }>(larkNodePath + "?selection_only=1", { signal });
+  return Boolean(selection.profile);
+}
+
+export function larkNodeStatus(client: ScopedAssistantClient, probe?: LarkNodeSelection): Promise<LarkNodeView> {
+  const query = probe ? "?" + new URLSearchParams({ ...probe }) : "";
+  return client.request<LarkNodeView>(larkNodePath + query);
+}
+
+export function setLarkNode(client: ScopedAssistantClient, selection: LarkNodeSelection): Promise<LarkNodeView> {
+  return client.request<LarkNodeView>(larkNodePath, { method: "PUT", json: selection });
+}
+
+export interface LarkNodeGroupPage {
+  groups: { name: string; thread: string }[];
+  before?: string;
+}
+
+export function larkNodeGroups(manager: string, before = "", signal?: AbortSignal): Promise<LarkNodeGroupPage> {
+  return api<LarkNodeGroupPage>(`/connectors/larkcli/groups?${new URLSearchParams({ before })}`, {
+    headers: itemHeaders(manager), dedupe: false, signal,
+  });
 }

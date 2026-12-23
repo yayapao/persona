@@ -13,6 +13,7 @@ import {
   LarkCLIDocuments, LarkCLITriage, showConnectorHubSideNote, SwitchGroup, useActions,
   type ConnectorPresentationContext,
 } from "./ConnectorControls";
+import { LarkNodeSettings } from "./LarkNodeSettings";
 import { SignInSteps } from "./ConnectorSignIn";
 import { Group, Row, SettingsHint } from "../SettingsParts";
 import { useScopedAssistant } from "../../../lib/useScopedAssistant";
@@ -111,6 +112,8 @@ export function ConnectorConnectionBlock({
           {t("settings-hubconnector.hub_side_note")}
         </p>
       )}
+
+      {!readOnly && c.id === "larkcli" && <LarkNodeSettings key={client.key} client={client} />}
 
       {!readOnly && c.id === "github" && !startingState && signsInHere(c) && <GitHubSections c={c} reload={reload} client={client} />}
 

@@ -347,7 +347,7 @@ func (h *Manager) IntegrationServices(ctx context.Context) []assistantwire.Integ
 func (h *Manager) IntegrationServiceRegistrations(ctx context.Context) []assistantwire.IntegrationServiceRegistration {
 	l := h.contextLang(ctx)
 	bot := assistantwire.IntegrationServiceRegistration{
-		IntegrationServiceRead: assistantwire.IntegrationServiceRead{ID: "feishu-bot", Name: i18n.T(l, "hub-channels.feishu_name"),
+		IntegrationServiceRead: assistantwire.IntegrationServiceRead{ID: "feishu-bot", Name: i18n.T(l, "hub-self_settings.title_lark"),
 			ModuleFeature: "module.lark", Channel: channel.Feishu, Connector: "larkcli", Capability: assistantwire.IntegrationFilterCapabilityChannels},
 		Probe: h.integrationBotAvailability,
 	}

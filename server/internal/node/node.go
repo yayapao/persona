@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/nwverse/persona/server/internal/cliport"
+	"github.com/nwverse/persona/server/internal/cliwire"
 	"github.com/nwverse/persona/server/internal/devicewire"
 	"github.com/nwverse/persona/server/internal/dialogwire"
 	"github.com/nwverse/persona/server/internal/identity"
@@ -588,6 +590,8 @@ type Node struct {
 	// shell's PATH directories (larkLoginPATH, trustedPATH).
 	larkRisks    map[string]string
 	larkCLIPaths map[string]string
+	larkReadOnce sync.Once
+	larkReader   cliport.NodeReader
 	larkPATH     []string
 	larkPATHAt   time.Time
 
@@ -1943,6 +1947,17 @@ func (n *Node) handleMethod(ctx context.Context, method string, params json.RawM
 			}
 		}
 		return localConnector(ctx, method, params)
+	case cliwire.NodeReadStatus, cliwire.NodeReadGroups, cliwire.NodeReadGroup, cliwire.NodeReadThread:
+		req, err := cliwire.DecodeNodeReadRequest(method, params)
+		if err != nil {
+			return nil, &rpc.Error{Code: "invalid_request", Message: err.Error()}
+		}
+		factory := cliport.NodeReaderFactory(nodeModules())
+		if factory == nil {
+			return nil, &rpc.Error{Code: "node_unsupported", Message: "this Node build has no Feishu reader"}
+		}
+		n.larkReadOnce.Do(func() { n.larkReader = factory("") })
+		return n.larkReader.Call(ctx, method, req)
 	case "credential.gh_token": // the GitHub connector's token from this machine's gh login (credential.go)
 		var c struct {
 			Host string `json:"host"`

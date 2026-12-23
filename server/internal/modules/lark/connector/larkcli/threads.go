@@ -74,9 +74,50 @@ func (c *Connector) Thread(ctx context.Context, thread, before string, limit int
 	if policy.enabled && topic != "" && len(source.Messages) == 0 && source.HasMore {
 		return connectorwire.ThreadPage{}, threadVisibilityDeniedError()
 	}
+	page, err := threadFromMessages(thread, chatID, topic, source, auth.OpenID, policy, false)
+	if err != nil {
+		return connectorwire.ThreadPage{}, err
+	}
+	page.Chat.Kind = cmp.Or(page.Chat.Kind, r.kind)
+	page.Chat.Name = cmp.Or(page.Chat.Name, r.name)
+	if policy.enabled {
+		chatType := ""
+		switch page.Chat.Kind {
+		case "dm":
+			chatType = "p2p"
+		case "group":
+			chatType = "group"
+		}
+		if chatType == "" && verifiedGroup {
+			chatType = "group"
+		}
+		if policy.chatExcluded(chatID, chatType, "", adapter.ChatGroupUnspecified) {
+			return connectorwire.ThreadPage{}, threadVisibilityDeniedError()
+		}
+	}
+	if page.Chat.Kind == "dm" && page.Chat.Name == "" {
+		// A direct chat's record has no name: it is the other person's, as the item's title is.
+		for _, m := range page.Messages {
+			if !m.Mine && !m.Event && m.Sender.Name != "" {
+				page.Chat.Name = m.Sender.Name
+				break
+			}
+		}
+	}
+	return page, nil
+}
+
+// threadFromMessages projects the CLI page shared by local and Node reads.
+func threadFromMessages(thread, chatID, topic string, source adapter.MessagePage, openID string, policy replyVisibilityPolicy, groupOnly bool) (connectorwire.ThreadPage, error) {
 	page := connectorwire.ThreadPage{Chat: connectorwire.ThreadChat{ID: thread, Kind: ""}, Messages: []connectorwire.ThreadMessage{}}
 	seen := make(map[string]bool, len(source.Messages))
 	for _, m := range source.Messages {
+		if groupOnly {
+			direct, _, consistent := replyDirectChatType(m.ChatType, m.ChatMode, m.IsGroup)
+			if !consistent || direct || (m.ChatID != "" || m.MessageAppLink != "") && threadMessageChatID(m) != chatID {
+				return connectorwire.ThreadPage{}, threadVisibilityDeniedError()
+			}
+		}
 		if policy.enabled {
 			if topic != "" && threadMessageChatID(m) != chatID {
 				return connectorwire.ThreadPage{}, threadVisibilityDeniedError()
@@ -106,20 +147,26 @@ func (c *Connector) Thread(ctx context.Context, thread, before string, limit int
 		if m.ChatName != "" {
 			page.Chat.Name = m.ChatName
 		}
-		mine := auth.OpenID != "" && (m.Sender.IDType == "" || m.Sender.IDType == "open_id") && m.Sender.ID == auth.OpenID
-		text := conversationText(m.Content)
+		mine := openID != "" && (m.Sender.IDType == "" || m.Sender.IDType == "open_id") && m.Sender.ID == openID
+		text, structured := conversationTextValue(m.Content)
+		if groupOnly && !structured {
+			text = ""
+		}
 		format := ""
-		if m.MsgType == "post" || m.MsgType == "interactive" {
+		if !groupOnly && (m.MsgType == "post" || m.MsgType == "interactive") {
 			format = "markdown"
 		}
 		out := connectorwire.ThreadMessage{ID: m.MessageID, At: conversationTime(m.CreateTime), Sender: connectorwire.ThreadPerson{ID: m.Sender.ID, Name: m.Sender.Name}, Mine: mine, Text: text, Format: format, Edited: m.Updated, Media: messageImage(m)}
+		if groupOnly {
+			out.Media = nil
+		}
 		if len(out.Media) > 0 {
 			out.Text = ""
 		}
 		// Existing Inbox items may predate stored AppLinks. Their loaded original
 		// message can still supply its source link without recollecting history.
 		link, linkErr := url.Parse(m.MessageAppLink)
-		if linkErr == nil && link.Scheme == "https" && link.User == nil &&
+		if !groupOnly && linkErr == nil && link.Scheme == "https" && link.User == nil &&
 			(link.Host == "applink.feishu.cn" || link.Host == "applink.larksuite.com") &&
 			isSourceAppLinkPath(link.Path) {
 			out.URL = m.MessageAppLink
@@ -138,32 +185,6 @@ func (c *Connector) Thread(ctx context.Context, thread, before string, limit int
 	}
 	if source.HasMore {
 		page.Before = source.PageToken
-	}
-	page.Chat.Kind = cmp.Or(page.Chat.Kind, r.kind)
-	page.Chat.Name = cmp.Or(page.Chat.Name, r.name)
-	if policy.enabled {
-		chatType := ""
-		switch page.Chat.Kind {
-		case "dm":
-			chatType = "p2p"
-		case "group":
-			chatType = "group"
-		}
-		if chatType == "" && verifiedGroup {
-			chatType = "group"
-		}
-		if policy.chatExcluded(chatID, chatType, "", adapter.ChatGroupUnspecified) {
-			return connectorwire.ThreadPage{}, threadVisibilityDeniedError()
-		}
-	}
-	if page.Chat.Kind == "dm" && page.Chat.Name == "" {
-		// A direct chat's record has no name: it is the other person's, as the item's title is.
-		for _, m := range page.Messages {
-			if !m.Mine && !m.Event && m.Sender.Name != "" {
-				page.Chat.Name = m.Sender.Name
-				break
-			}
-		}
 	}
 	return page, nil
 }
@@ -378,7 +399,7 @@ func conversationTime(value string) time.Time {
 	if t, err := time.Parse(time.RFC3339Nano, value); err == nil {
 		return t
 	}
-	// CLI 1.0.99's common.FormatTime emits local wall time without an offset.
+	// The lark-cli shortcut formats create_time as local wall time without an offset.
 	// Keep the CLI process's zone (cliLocation); interpreting it as UTC shifts the chat.
 	for _, layout := range []string{"2006-01-02 15:04:05", "2006-01-02 15:04"} {
 		if t, err := time.ParseInLocation(layout, value, cliLocation()); err == nil {
@@ -395,23 +416,28 @@ func conversationTime(value string) time.Time {
 	return time.Unix(n, 0).UTC()
 }
 
+func conversationText(raw json.RawMessage) string {
+	text, _ := conversationTextValue(raw)
+	return text
+}
+
 // The shortcut may nest a JSON string around {text: ...}. Retain unknown
 // structures literally rather than flattening arbitrary object fields out of order.
-func conversationText(raw json.RawMessage) string {
+func conversationTextValue(raw json.RawMessage) (string, bool) {
 	var object struct {
 		Text *string `json:"text"`
 	}
 	var text string
 	if json.Unmarshal(raw, &text) == nil {
 		if json.Unmarshal([]byte(text), &object) == nil && object.Text != nil {
-			return *object.Text
+			return *object.Text, true
 		}
-		return text
+		return text, true
 	}
 	if json.Unmarshal(raw, &object) == nil && object.Text != nil {
-		return *object.Text
+		return *object.Text, true
 	}
-	return string(raw)
+	return string(raw), false
 }
 
 // Preserve a failed read's category even when the next auth-status call succeeds.

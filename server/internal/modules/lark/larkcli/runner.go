@@ -5,6 +5,7 @@ package larkcli
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -451,7 +452,20 @@ func (r *Runner) ListChats(ctx context.Context, limit int) (ChatList, error) {
 	if limit > 100 {
 		limit = 100
 	}
-	out, err := r.execute(ctx, []string{"im", "+chat-list", "--types", "p2p,group", "--sort", "active_time", "--page-size", fmt.Sprint(limit)}, outputJSON)
+	return r.listChats(ctx, "p2p,group", "", limit)
+}
+
+// ListGroupChats uses the same shortcut and parser, constrained to group chats.
+func (r *Runner) ListGroupChats(ctx context.Context, before string, limit int) (ChatList, error) {
+	return r.listChats(ctx, "group", before, limit)
+}
+
+func (r *Runner) listChats(ctx context.Context, kinds, before string, limit int) (ChatList, error) {
+	args := []string{"im", "+chat-list", "--types", kinds, "--sort", "active_time", "--page-size", fmt.Sprint(limit)}
+	if before != "" {
+		args = append(args, "--page-token", before)
+	}
+	out, err := r.execute(ctx, args, outputJSON)
 	if err != nil {
 		return ChatList{}, err
 	}
@@ -527,10 +541,181 @@ func (r *Runner) ListMessages(ctx context.Context, chatID, thread, before string
 	if err := decodeData(out, &page); err != nil {
 		return MessagePage{}, cliError(KindOther, errors.New("invalid message list JSON"))
 	}
+	return oldestFirst(page), nil
+}
+
+// ListGroupMessages reads the single container directly. The shortcut also
+// enriches forwarded content and declares p2p and reaction scopes.
+func (r *Runner) ListGroupMessages(ctx context.Context, chatID, before string, limit int) (MessagePage, error) {
+	params := map[string]any{
+		"container_id_type": "chat", "container_id": chatID,
+		"sort_type": "ByCreateTimeDesc", "page_size": limit,
+		"with_sender_name": "true",
+	}
+	if before != "" {
+		params["page_token"] = before
+	}
+	query, _ := json.Marshal(params)
+	out, err := r.execute(ctx, []string{"api", "GET", "/open-apis/im/v1/messages", "--params", string(query)}, outputJSON)
+	if err != nil {
+		return MessagePage{}, err
+	}
+	var raw struct {
+		Items []struct {
+			Message
+			SenderName string `json:"sender_name"`
+			Sender     struct {
+				Sender
+				NameFromAPI string `json:"sender_name"`
+			} `json:"sender"`
+			Body struct {
+				Content json.RawMessage `json:"content"`
+			} `json:"body"`
+		} `json:"items"`
+		HasMore   bool   `json:"has_more"`
+		PageToken string `json:"page_token"`
+	}
+	if err := decodeData(out, &raw); err != nil {
+		return MessagePage{}, cliError(KindOther, errors.New("invalid group message list JSON"))
+	}
+	page := MessagePage{HasMore: raw.HasMore, PageToken: raw.PageToken}
+	for _, item := range raw.Items {
+		message := item.Message
+		if message.ChatID != chatID {
+			return MessagePage{}, cliError(KindOther, errors.New("group message response belongs to another chat"))
+		}
+		message.Sender = item.Sender.Sender
+		message.Sender.Name = cmp.Or(strings.TrimSpace(item.Sender.NameFromAPI),
+			strings.TrimSpace(message.Sender.Name), strings.TrimSpace(item.SenderName))
+		// Project only visible text. Do not pass resource handles, forwarded
+		// messages or card payloads across the Node boundary.
+		message.Content = nil
+		switch message.MsgType {
+		case "text":
+			message.Content = item.Body.Content
+		case "post":
+			message.Content, _ = json.Marshal(map[string]string{"text": groupPostText(item.Body.Content)})
+		case "interactive":
+			message.Content, _ = json.Marshal(map[string]string{"text": groupCardText(item.Body.Content)})
+		case "system":
+			message.Content, _ = json.Marshal(map[string]string{"text": groupSystemText(item.Body.Content)})
+		}
+		page.Messages = append(page.Messages, message)
+	}
+	return oldestFirst(page), nil
+}
+
+type groupPost struct {
+	Title   string               `json:"title"`
+	Content [][]groupTextElement `json:"content"`
+}
+
+type groupTextElement struct {
+	Tag      string `json:"tag"`
+	Text     string `json:"text"`
+	UserName string `json:"user_name"`
+}
+
+func groupContentJSON(body json.RawMessage) json.RawMessage {
+	var encoded string
+	if json.Unmarshal(body, &encoded) == nil {
+		return json.RawMessage(encoded)
+	}
+	return body
+}
+
+func groupPostText(body json.RawMessage) string {
+	var post struct {
+		groupPost
+		ZhCN groupPost `json:"zh_cn"`
+		EnUS groupPost `json:"en_us"`
+		JaJP groupPost `json:"ja_jp"`
+	}
+	if json.Unmarshal(groupContentJSON(body), &post) != nil {
+		return ""
+	}
+	for _, candidate := range []groupPost{post.groupPost, post.ZhCN, post.EnUS, post.JaJP} {
+		if text := groupTextRows(candidate.Title, candidate.Content); text != "" {
+			return text
+		}
+	}
+	return ""
+}
+
+// The single-group GET returns legacy cards as rows of text elements. Read
+// the visible text fields without projecting the card's actions or resources.
+func groupCardText(body json.RawMessage) string {
+	var card struct {
+		Title    string               `json:"title"`
+		Elements [][]groupTextElement `json:"elements"`
+	}
+	if json.Unmarshal(groupContentJSON(body), &card) != nil {
+		return ""
+	}
+	return groupTextRows(card.Title, card.Elements)
+}
+
+func groupTextRows(title string, rows [][]groupTextElement) string {
+	var lines []string
+	if title := strings.TrimSpace(title); title != "" {
+		lines = append(lines, title)
+	}
+	for _, row := range rows {
+		var line strings.Builder
+		for _, element := range row {
+			switch element.Tag {
+			case "text", "a", "md", "code_block":
+				line.WriteString(element.Text)
+			case "at":
+				if element.UserName != "" {
+					line.WriteString("@" + element.UserName)
+				}
+			}
+		}
+		if text := strings.TrimSpace(line.String()); text != "" {
+			lines = append(lines, text)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func groupSystemText(body json.RawMessage) string {
+	var event struct {
+		Template     string   `json:"template"`
+		FromUser     []string `json:"from_user"`
+		ToChatters   []string `json:"to_chatters"`
+		GroupName    string   `json:"group_name"`
+		OldGroupName string   `json:"old_group_name"`
+	}
+	if json.Unmarshal(groupContentJSON(body), &event) != nil {
+		return ""
+	}
+	return strings.TrimSpace(strings.NewReplacer(
+		"{from_user}", groupSystemNames(event.FromUser),
+		"{to_chatters}", groupSystemNames(event.ToChatters),
+		"{group_name}", cmp.Or(strings.TrimSpace(event.GroupName), "[group name unavailable]"),
+		"{old_group_name}", cmp.Or(strings.TrimSpace(event.OldGroupName), "[group name unavailable]"),
+	).Replace(event.Template))
+}
+
+func groupSystemNames(values []string) string {
+	var names []string
+	for _, value := range values {
+		name := strings.TrimSpace(value)
+		if name == "" || strings.HasPrefix(name, "ou_") || strings.HasPrefix(name, "on_") ||
+			strings.HasPrefix(name, "oc_") || strings.HasPrefix(name, "cli_") || strings.HasPrefix(name, "@_user_") {
+			continue
+		}
+		names = append(names, name)
+	}
+	return cmp.Or(strings.Join(names, ", "), "[member unavailable]")
+}
+
+func oldestFirst(page MessagePage) MessagePage {
 	for i, j := 0, len(page.Messages)-1; i < j; i, j = i+1, j-1 {
 		page.Messages[i], page.Messages[j] = page.Messages[j], page.Messages[i]
 	}
-	return page, nil
+	return page
 }
 
 // GetChat reads one chat's own record (`im chats get`): its mode (group,
@@ -547,6 +732,9 @@ func (r *Runner) GetChat(ctx context.Context, chatID string) (Chat, error) {
 	var chat Chat
 	if err := decodeData(out, &chat); err != nil {
 		return Chat{}, cliError(KindOther, errors.New("invalid chat JSON"))
+	}
+	if chat.ChatID != "" && chat.ChatID != chatID {
+		return Chat{}, cliError(KindOther, errors.New("chat record belongs to another chat"))
 	}
 	chat.ChatID = chatID
 	return chat, nil
