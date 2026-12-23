@@ -111,6 +111,40 @@ func TestNodeGroupReads(t *testing.T) {
 	}
 }
 
+func TestNodeGroupCardAndSystemMessages(t *testing.T) {
+	makeFakeNodeCLI(t)
+	var reader NodeReader
+	out, err := reader.Call(t.Context(), cliwire.NodeReadThread, cliwire.NodeReadRequest{
+		Profile: "work", ChatID: "oc_alpha", Limit: 4,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := out.(connectorwire.ThreadPage)
+	want := []struct{ id, text, sender string }{
+		{"om_attachment", "", "ou_example_peer"},
+		{"om_group_event", "The group name changed from [group name unavailable] to [group name unavailable].", ""},
+		{"om_event", "Example inviter invited Example member.", ""},
+		{"om_card", "Example card", "ou_example_peer"},
+	}
+	if page.Chat.Reply != "" || len(page.Messages) != len(want) {
+		t.Fatalf("unexpected page: %+v", page)
+	}
+	for i, message := range page.Messages {
+		if expected := want[i]; message.ID != expected.id || message.Text != expected.text ||
+			message.Sender.ID != expected.sender || message.Sender.Name != "" || message.Format != "" || len(message.Media) != 0 {
+			t.Fatalf("unexpected message %d: %+v", i, message)
+		}
+	}
+	if !page.Messages[3].At.Equal(time.UnixMilli(1893499200123)) {
+		t.Fatal("card timestamp did not survive the Node projection")
+	}
+	raw, err := json.Marshal(page)
+	if err != nil || strings.Contains(string(raw), "synthetic-private-field") {
+		t.Fatal("CLI-only data crossed the Node boundary")
+	}
+}
+
 func TestNodeGroupStatusFailures(t *testing.T) {
 	makeFakeNodeCLI(t)
 	for _, tc := range []struct {

@@ -595,6 +595,10 @@ func (r *Runner) ListGroupMessages(ctx context.Context, chatID, before string, l
 			message.Content = item.Body.Content
 		case "post":
 			message.Content, _ = json.Marshal(map[string]string{"text": groupPostText(item.Body.Content)})
+		case "interactive":
+			message.Content, _ = json.Marshal(map[string]string{"text": groupCardText(item.Body.Content)})
+		case "system":
+			message.Content, _ = json.Marshal(map[string]string{"text": groupSystemText(item.Body.Content)})
 		}
 		page.Messages = append(page.Messages, message)
 	}
@@ -602,54 +606,109 @@ func (r *Runner) ListGroupMessages(ctx context.Context, chatID, before string, l
 }
 
 type groupPost struct {
-	Title   string `json:"title"`
-	Content [][]struct {
-		Tag      string `json:"tag"`
-		Text     string `json:"text"`
-		UserName string `json:"user_name"`
-	} `json:"content"`
+	Title   string               `json:"title"`
+	Content [][]groupTextElement `json:"content"`
+}
+
+type groupTextElement struct {
+	Tag      string `json:"tag"`
+	Text     string `json:"text"`
+	UserName string `json:"user_name"`
+}
+
+func groupContentJSON(body json.RawMessage) json.RawMessage {
+	var encoded string
+	if json.Unmarshal(body, &encoded) == nil {
+		return json.RawMessage(encoded)
+	}
+	return body
 }
 
 func groupPostText(body json.RawMessage) string {
-	var encoded string
-	if json.Unmarshal(body, &encoded) == nil {
-		body = json.RawMessage(encoded)
-	}
 	var post struct {
 		groupPost
 		ZhCN groupPost `json:"zh_cn"`
 		EnUS groupPost `json:"en_us"`
 		JaJP groupPost `json:"ja_jp"`
 	}
-	if json.Unmarshal(body, &post) != nil {
+	if json.Unmarshal(groupContentJSON(body), &post) != nil {
 		return ""
 	}
 	for _, candidate := range []groupPost{post.groupPost, post.ZhCN, post.EnUS, post.JaJP} {
-		var lines []string
-		if title := strings.TrimSpace(candidate.Title); title != "" {
-			lines = append(lines, title)
-		}
-		for _, row := range candidate.Content {
-			var line strings.Builder
-			for _, element := range row {
-				switch element.Tag {
-				case "text", "a", "md", "code_block":
-					line.WriteString(element.Text)
-				case "at":
-					if element.UserName != "" {
-						line.WriteString("@" + element.UserName)
-					}
-				}
-			}
-			if text := strings.TrimSpace(line.String()); text != "" {
-				lines = append(lines, text)
-			}
-		}
-		if len(lines) > 0 {
-			return strings.Join(lines, "\n")
+		if text := groupTextRows(candidate.Title, candidate.Content); text != "" {
+			return text
 		}
 	}
 	return ""
+}
+
+// The single-group GET returns legacy cards as rows of text elements. Read
+// the visible text fields without projecting the card's actions or resources.
+func groupCardText(body json.RawMessage) string {
+	var card struct {
+		Title    string               `json:"title"`
+		Elements [][]groupTextElement `json:"elements"`
+	}
+	if json.Unmarshal(groupContentJSON(body), &card) != nil {
+		return ""
+	}
+	return groupTextRows(card.Title, card.Elements)
+}
+
+func groupTextRows(title string, rows [][]groupTextElement) string {
+	var lines []string
+	if title := strings.TrimSpace(title); title != "" {
+		lines = append(lines, title)
+	}
+	for _, row := range rows {
+		var line strings.Builder
+		for _, element := range row {
+			switch element.Tag {
+			case "text", "a", "md", "code_block":
+				line.WriteString(element.Text)
+			case "at":
+				if element.UserName != "" {
+					line.WriteString("@" + element.UserName)
+				}
+			}
+		}
+		if text := strings.TrimSpace(line.String()); text != "" {
+			lines = append(lines, text)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func groupSystemText(body json.RawMessage) string {
+	var event struct {
+		Template     string   `json:"template"`
+		FromUser     []string `json:"from_user"`
+		ToChatters   []string `json:"to_chatters"`
+		GroupName    string   `json:"group_name"`
+		OldGroupName string   `json:"old_group_name"`
+	}
+	if json.Unmarshal(groupContentJSON(body), &event) != nil {
+		return ""
+	}
+	return strings.TrimSpace(strings.NewReplacer(
+		"{from_user}", groupSystemNames(event.FromUser),
+		"{to_chatters}", groupSystemNames(event.ToChatters),
+		"{group_name}", cmp.Or(strings.TrimSpace(event.GroupName), "[group name unavailable]"),
+		"{old_group_name}", cmp.Or(strings.TrimSpace(event.OldGroupName), "[group name unavailable]"),
+	).Replace(event.Template))
+}
+
+func groupSystemNames(values []string) string {
+	var names []string
+	for _, value := range values {
+		name := strings.TrimSpace(value)
+		if name == "" || strings.HasPrefix(name, "ou_") || strings.HasPrefix(name, "on_") ||
+			strings.HasPrefix(name, "oc_") || strings.HasPrefix(name, "cli_") || strings.HasPrefix(name, "@_user_") {
+			continue
+		}
+		names = append(names, name)
+	}
+	return cmp.Or(strings.Join(names, ", "), "[member unavailable]")
 }
 
 func oldestFirst(page MessagePage) MessagePage {

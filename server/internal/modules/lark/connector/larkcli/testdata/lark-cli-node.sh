@@ -58,5 +58,12 @@ case "$*" in
     esac ;;
   '--profile work api GET /open-apis/im/v1/messages --params {"container_id":"oc_alpha","container_id_type":"chat","page_size":2,"page_token":"synthetic-provider-cursor","sort_type":"ByCreateTimeDesc","with_sender_name":"true"} --as user --format json')
     printf '%s\n' '{"data":{"items":[{"chat_id":"oc_alpha","message_id":"om_0","msg_type":"text","create_time":"1893499080000","sender":{"id":"ou_example_peer","id_type":"open_id","name":"Example Peer"},"body":{"content":"{\"text\":\"Older\"}"}}]}}' ;;
+  '--profile work api GET /open-apis/im/v1/messages --params {"container_id":"oc_alpha","container_id_type":"chat","page_size":4,"sort_type":"ByCreateTimeDesc","with_sender_name":"true"} --as user --format json')
+    printf '%s\n' '{"data":{"items":[
+      {"chat_id":"oc_alpha","message_id":"om_card","msg_type":"interactive","create_time":"1893499200123","sender":{"id":"ou_example_peer"},"body":{"content":"{\"title\":null,\"elements\":[[{\"tag\":\"text\",\"text\":\"Example card\"},{\"tag\":\"button\",\"text\":\"synthetic-private-field\",\"value\":\"synthetic-private-field\"}],[{\"tag\":\"image\",\"image_key\":\"synthetic-private-field\"}]]}"}},
+      {"chat_id":"oc_alpha","message_id":"om_event","msg_type":"system","create_time":"1893499140000","sender":{"id":""},"body":{"content":"{\"template\":\"{from_user} invited {to_chatters}.\",\"from_user\":[\"Example inviter\"],\"to_chatters\":[\"Example member\",\"ou_synthetic-private-field\"],\"divider_text\":{}}"}},
+      {"chat_id":"oc_alpha","message_id":"om_group_event","msg_type":"system","create_time":"1893499080000","sender":{"id":""},"body":{"content":"{\"template\":\"The group name changed from {old_group_name} to {group_name}.\",\"from_user\":[],\"to_chatters\":[],\"divider_text\":{}}"}},
+      {"chat_id":"oc_alpha","message_id":"om_attachment","msg_type":"file","create_time":"1893499020000","sender":{"id":"ou_example_peer"},"body":{"content":"{\"file_key\":\"synthetic-private-field\"}"}}
+    ]}}' ;;
   *) exit 27 ;;
 esac
