@@ -7,7 +7,7 @@ import { adminCatalog } from "./catalog";
 
 // The catalog (the client's plus the admin UI's own) loads before the pages: they call t() as their modules load
 // (docs/web/web.md "Internationalization").
-await initI18n(undefined, adminCatalog);
+await initI18n(adminCatalog);
 const { AdminApp } = await import("./App");
 
 // Dev only (`npm run dev`, ?mock=<scenario>): canned data instead of a hub, for building and screenshots. The

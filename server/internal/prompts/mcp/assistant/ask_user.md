@@ -59,16 +59,16 @@
         "properties": {
           "question": {
             "type": "string",
-            "description": "{{if eq .Lang "ja"}}1〜2文の見出し。回答のキー。{{else if eq .Lang "en"}}Headline in 1–2 sentences. Used as the answer key.{{else}}用一到两句话写标题，作为答案键。{{end}}"
+            "description": "用一到两句话写标题，作为答案键。"
           },
           "body": {
             "type": "string",
             "maxLength": 16384,
-            "description": "{{if eq .Lang "ja"}}複数行の下書きや理由。UTF-8で最大16 KiB、NUL不可。{{else if eq .Lang "en"}}Multiline draft or rationale. Up to 16 KiB UTF-8 without NUL.{{else}}多行草稿或理由。UTF-8 最多 16 KiB，禁用 NUL。{{end}}"
+            "description": "多行草稿或理由。UTF-8 最多 16 KiB，禁用 NUL。"
           },
           "body_format": {
             "type": "string",
-            "description": "{{if eq .Lang "ja"}}markdown で装飾。その他はプレーンテキスト。{{else if eq .Lang "en"}}Use markdown for formatting. Other values mean plain text.{{else}}用 markdown 排版，其余值按纯文本处理。{{end}}"
+            "description": "用 markdown 排版，其余值按纯文本处理。"
           },
           "header": {
             "type": "string",

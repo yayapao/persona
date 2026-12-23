@@ -130,6 +130,8 @@ func (h *Hub) onClientHello(c *client, data []byte) {
 	msg.fillVersion(c.meta)
 	if !i18n.Valid(i18n.Lang(msg.Locale)) {
 		msg.Locale = c.meta.Locale
+	} else {
+		msg.Locale = string(i18n.Default)
 	}
 	c.canonicalContracts.Store(msg.features[compat.Feature])
 	c.meta = msg.clientMeta

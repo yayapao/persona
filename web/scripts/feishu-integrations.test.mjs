@@ -13,7 +13,7 @@ const vite = await createServer({
 after(() => vite.close());
 
 const { initI18n } = await vite.ssrLoadModule("/src/i18n/index.ts");
-await initI18n("zh-Hans");
+await initI18n();
 
 const { buildIntegrationCatalog } = await vite.ssrLoadModule("/src/views/settings/integrations/catalog.ts");
 const { capabilityCatalogItem } = await vite.ssrLoadModule("/src/views/settings/integrations/projectedCatalog.ts");

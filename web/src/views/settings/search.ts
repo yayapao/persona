@@ -39,7 +39,7 @@ const AGENT_SETTINGS: { name: string; anchor: string; keys: string[] }[] = [
  *  static row label of the pages search.test.ts reads has an entry here. */
 const SHARED_INDEX: SearchGroup[] = [
   // General
-  { tab: "general", group: t("settings-nav.tab_general"), anchor: "general-basics" },
+  { tab: "general", group: t("settings-nav.tab_general"), anchor: "" },
   { tab: "general", group: t("language.label"), anchor: "language" },
   { tab: "general", group: t("language.account_label"), anchor: "account-language" },
   { tab: "general", group: t("settings.reply_motion"), anchor: "reply-motion" },

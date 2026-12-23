@@ -4,4 +4,4 @@ The JSON input holds that day's evidence: what the owner wrote to Persona, what 
 
 Write 3 to 8 short Markdown bullet points ("- ") about what moved, what was decided, what got stuck or is waiting, and what the owner spent the day on. Name projects and people as the evidence names them. Leave out credentials, private identifiers and anything about health. Never invent: thin evidence gets fewer points, and no evidence gets an empty answer.
 
-Write in {{if .Language}}{{.Language}}{{else}}Simplified Chinese{{end}}. Bullets only, under 1200 bytes.
+Write in Simplified Chinese. Bullets only, under 1200 bytes.

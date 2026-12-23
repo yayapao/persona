@@ -1,4 +1,4 @@
-import { DEFAULT_LANGUAGE_PREFERENCE, languagePreference, setLanguagePreference } from "../../i18n";
+import { SOURCE_LANG } from "../../i18n";
 import { DEFAULT_TEXT_SIZE, DEFAULT_THEME } from "./appearance-prefs";
 import { devicePrefCallID, parseDevicePrefKey, type DevicePrefKey, type DevicePrefReceipt, type DevicePrefResult, type DevicePrefValue } from "./device-prefs-wire";
 import { DEFAULT_SETTINGS_SCROLL_MODE, readSettingsScrollMode, writeSettingsScrollMode } from "./scroll-mode";
@@ -17,7 +17,6 @@ interface LocalSetting<T extends DevicePrefValue> {
 interface DevicePrefSetters {
   theme: LocalSetting<ThemeChoice>;
   textSize: LocalSetting<TextSizeChoice>;
-  followLanguage: () => void;
 }
 
 function record(raw: unknown): raw is Record<string, unknown> {
@@ -45,14 +44,13 @@ function preference<T extends DevicePrefValue>(values: readonly T[], defaultValu
 
 /** Handles a request from this page's authenticated hub socket, with one local writer and one read-back receipt. */
 export function devicePrefReceiver(setters: DevicePrefSetters, send: (receipt: DevicePrefReceipt) => void) {
-  let followLanguage = false;
   const gesture = (): DevicePrefResult => ({ status: "user_gesture_required" });
   const execute = {
     "device.theme": preference(["system", "light", "dark"], DEFAULT_THEME, setters.theme),
     "device.text_size": preference(["small", "standard", "large"], DEFAULT_TEXT_SIZE, setters.textSize),
-    "device.language": preference(["system", "en", "zh-Hans", "ja"], DEFAULT_LANGUAGE_PREFERENCE, {
-      read: languagePreference,
-      write: (value) => setLanguagePreference(value, () => { followLanguage = true; }),
+    "device.language": preference(["zh-Hans"], "zh-Hans", {
+      read: () => SOURCE_LANG,
+      write: () => {},
     }),
     "device.settings_scroll_mode": preference(["on", "off"], scrollModeValue(DEFAULT_SETTINGS_SCROLL_MODE), {
       read: () => scrollModeValue(readSettingsScrollMode()),
@@ -67,7 +65,6 @@ export function devicePrefReceiver(setters: DevicePrefSetters, send: (receipt: D
     const query = msg.query;
     const key = parseDevicePrefKey(record(query) && typeof query.key === "string" ? query.key : "");
     let result: DevicePrefResult = { status: "invalid" };
-    followLanguage = false;
     if (typeof key === "string" && record(query)) {
       try {
         result = execute[key](query.change);
@@ -76,7 +73,5 @@ export function devicePrefReceiver(setters: DevicePrefSetters, send: (receipt: D
       }
     }
     send({ type: "device_pref_receipt", call_id: devicePrefCallID(msg.call_id), result });
-    // A language change can reload the tab. Queue the receipt first.
-    if (followLanguage && result.status === "ok") setters.followLanguage();
   };
 }

@@ -33,7 +33,7 @@ func resource(name string) []byte {
 }
 
 var Locales = map[string][]byte{
-	"en": resource("locales/en.json"), "zh-Hans": resource("locales/zh-Hans.json"), "ja": resource("locales/ja.json"),
+	"zh-Hans": resource("locales/zh-Hans.json"),
 }
 
 type publishArgs struct {

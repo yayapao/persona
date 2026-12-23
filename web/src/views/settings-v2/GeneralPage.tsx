@@ -1,7 +1,6 @@
 // Settings v2 polished General page (#23352):
 // Consolidates General into 4 high-cohesion titled cards with 1:1 SSOT right-rail TOC alignment,
 // unified 13.5px dark headings, inline single-line compact hints, and zero outer footers or cross-domain clutter:
-// 1. Language (UI + assistant/hub reply language)
 // 2. Translation (auto-translate, model, reply display, target language, mail & Lark chats in one card)
 // 3. Start & Main Chat (start page, reply animation, starred messages, Needs you auto-open, return position)
 // 4. About Persona (desktop app local options when available, source code, Developing Persona diagnostics)
@@ -37,10 +36,8 @@ import { Icon } from "../../ui/icons";
 import { setReplyMotionEnabled, useReplyMotionSetting } from "../../ui/stream/motion";
 import { LarkAvatar } from "../inbox/InboxParts";
 import { useNavPages } from "../Sidebar";
-import { AccountLanguageRow } from "../settings/AccountLanguageRow";
 import { DevModeRows } from "../settings/DevModeSettings";
 import { ReplyMotionPreview, TranslationDisplayPreview } from "../settings/GeneralSettingPreviews";
-import { LanguageRow } from "../settings/LanguageRow";
 import {
   CompactRowHints,
   Group,
@@ -54,11 +51,6 @@ import { chooseStartPage } from "../settings/StartPage";
 export function GeneralPage({ onModel }: { onModel: () => void }) {
   return (
     <>
-      <Group title={t("settings-v2.section_language")} anchor="general-basics">
-        <LanguageRow />
-        <AccountLanguageRow />
-      </Group>
-
       <TranslationCard onModel={onModel} />
 
       <StartAndChatCard />

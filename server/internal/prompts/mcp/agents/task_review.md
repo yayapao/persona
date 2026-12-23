@@ -77,7 +77,7 @@ Review criteria/findings/scope; evidence.wake_on for replies. Park external wait
     },
     "note": {
       "type": "string",
-      "description": "{{if eq .Lang "en"}}Rework instructions in English; else note{{else if eq .Lang `ja`}}rework は日本語の指示、他はメモ{{else}}Rework instructions in Chinese; else note{{end}}"
+      "description": "Rework instructions in Chinese; else note"
     },
     "outcome": {
       "type": "string",

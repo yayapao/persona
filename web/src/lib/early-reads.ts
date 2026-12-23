@@ -1,4 +1,4 @@
-import { currentLanguage, preferredLanguage, t } from "../i18n";
+import { currentLanguage, t } from "../i18n";
 import { api, ApiError, credentialOwner, getToken, sessionPath } from "./api";
 import { BASE } from "./base";
 import { compatibleEnvelope } from "./compatibility";
@@ -16,7 +16,7 @@ const MAX_AGE_MS = 15_000;
 type AssistantContext = { owner: string; token: string; page: string; route: string };
 type AssistantAnswer = { body: AssistantInfo; etag: string | null | undefined };
 type EarlyContext = AssistantContext & {
-  lang: ReturnType<typeof preferredLanguage>;
+  lang: ReturnType<typeof currentLanguage>;
   at: number;
 };
 let assistant: (EarlyContext & { answer: Promise<AssistantAnswer> }) | undefined;
@@ -68,7 +68,7 @@ function startupContext(): EarlyContext | undefined {
   } catch {
     // Storage may be blocked.
   }
-  return { ...currentContext(credentialOwner(), token), lang: preferredLanguage(), at: Date.now() };
+  return { ...currentContext(credentialOwner(), token), lang: currentLanguage(), at: Date.now() };
 }
 
 function canTakePreload(preload: PersonaEarlyReads, context: EarlyContext): boolean {
@@ -119,7 +119,7 @@ export function startEarlyReads(): void {
   } else {
     const readPaths = pendingItemReads = new Set<string>();
     void answer.then(({ body }) => {
-      if (!body.main || !isMainConversationAddress() || !matches(context, currentContext(credentialOwner()), preferredLanguage())) return;
+      if (!body.main || !isMainConversationAddress() || !matches(context, currentContext(credentialOwner()), currentLanguage())) return;
       const manager = context.route || (defaultKnown() ? defaultManager() : "");
       if (manager && body.manager && body.manager !== manager) return;
       const mid = mainConversationMachine(body);

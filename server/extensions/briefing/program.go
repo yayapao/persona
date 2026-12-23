@@ -18,16 +18,10 @@ import (
 //go:embed manifest.json
 var Manifest []byte
 
-//go:embed locales/en.json
-var english []byte
-
 //go:embed locales/zh-Hans.json
 var chinese []byte
 
-//go:embed locales/ja.json
-var japanese []byte
-
-var Locales = map[string][]byte{"en": english, "zh-Hans": chinese, "ja": japanese}
+var Locales = map[string][]byte{"zh-Hans": chinese}
 
 func Program() ext.Program {
 	mux := http.NewServeMux()

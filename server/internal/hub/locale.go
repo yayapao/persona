@@ -80,7 +80,7 @@ func (h *Hub) loadUserLangLocked(ctx context.Context) bool {
 		return true
 	}
 	if l := i18n.Lang(s); ok && i18n.Valid(l) {
-		h.userLocale.Store(l)
+		h.userLocale.Store(l.Or(i18n.Default))
 	} else {
 		h.logf("ignoring invalid %s: %q", userLocaleSetting, s)
 	}
@@ -107,6 +107,7 @@ func (h *Hub) loadDeviceLocalesLocked(ctx context.Context) bool {
 	byDevice := make(map[string]deviceLocale, len(stored))
 	for k, v := range stored {
 		if i18n.Valid(v.Locale) {
+			v.Locale = v.Locale.Or(i18n.Default)
 			byDevice[k] = v
 		}
 	}
@@ -119,10 +120,10 @@ func (h *Hub) loadDeviceLocalesLocked(ctx context.Context) bool {
 // initial_locale), else zh-Hans.
 func (h *Hub) userLang() i18n.Lang {
 	if l, ok := h.userLocale.Load().(i18n.Lang); ok && i18n.Valid(l) {
-		return l
+		return l.Or(i18n.Default)
 	}
 	if h.cfg != nil && i18n.Valid(h.cfg.InitialLocale) {
-		return h.cfg.InitialLocale
+		return h.cfg.InitialLocale.Or(i18n.Default)
 	}
 	return i18n.Default
 }
@@ -266,7 +267,7 @@ func pruneDeviceLocales(m map[string]deviceLocale) {
 // requestLang is the language of a request's response: its Accept-Language, else the user's.
 func (h *Hub) requestLang(r *http.Request) i18n.Lang {
 	if l := i18n.From(r.Context()); l != "" {
-		return l
+		return l.Or(i18n.Default)
 	}
 	return i18n.FromRequest(r).Or(h.userLang())
 }
@@ -278,7 +279,7 @@ func (c *client) lang() i18n.Lang {
 	l := i18n.Lang(c.meta.Locale)
 	c.mu.Unlock()
 	if i18n.Valid(l) {
-		return l
+		return l.Or(i18n.Default)
 	}
 	if i18n.Valid(c.acceptLang) {
 		return c.acceptLang
@@ -292,7 +293,7 @@ func (c *client) lang() i18n.Lang {
 // contextLang is the language of what ctx is doing for people: its request's (i18n.With), else the user's.
 func (h *Hub) contextLang(ctx context.Context) i18n.Lang {
 	if l := i18n.From(ctx); i18n.Valid(l) {
-		return l
+		return l.Or(i18n.Default)
 	}
 	if h == nil {
 		return i18n.Default

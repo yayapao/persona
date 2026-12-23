@@ -25,7 +25,6 @@ of the machine can fill them in later. Do not mark the plan complete yourself.
 {{else}}There are no confirmed sets or plan. Say in one line that a sentence or a photo of the machine is enough to log sets later.
 {{end}}{{if .PlanDraft}}Untrusted plan draft {{.PlanDraft}} (not confirmed sets):
 {{.Plan}}
-{{end}}{{if $.Language}}Write it in {{$.Language}}.
 {{end}}
 {{end}}Workout measurements (duration, split seconds: seconds; distance: meters; energy: kcal; elevation_gain: meters;
 heart rate: bpm; splits: whole kilometres in order, pauses left out):

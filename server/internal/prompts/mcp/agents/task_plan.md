@@ -39,7 +39,7 @@ wait_seconds only observes one immediate task dispatch inline ≤50s: completed(
         "properties": {
           "title": {
             "type": "string",
-            "description": "{{if eq .Lang "en"}}English card title, under 20 chars.{{else if eq .Lang "ja"}}カードに表示する日本語のタイトル（20文字未満）。{{else}}Chinese card title, <20 chars.{{end}}"
+            "description": "Chinese card title, <20 chars."
           },
           "context": {"type": "string"},
           "prompt": {
@@ -77,7 +77,7 @@ wait_seconds only observes one immediate task dispatch inline ≤50s: completed(
           },
           "cwd": {
             "type": "string",
-            "description": "{{if eq .Lang "en"}}abs or ~/ dir; optional in Space{{else if eq .Lang "ja"}}絶対パスか ~/（Space は省略可）{{else}}绝对路径或 ~/；空间可省略{{end}}"
+            "description": "绝对路径或 ~/；空间可省略"
           },
           "workspace": {
             "type": ["string", "object"],
@@ -151,7 +151,7 @@ wait_seconds only observes one immediate task dispatch inline ≤50s: completed(
           "owner_step": {"type": "string", "enum": ["money", "outward", "irreversible"]},
           "why": {
             "type": "string",
-            "description": "{{if eq .Lang "en"}}English reason: machine/dir/model.{{else if eq .Lang "ja"}}コンピュータ・ディレクトリ・モデルの理由（日本語）。{{else}}Chinese reason: machine/dir/model.{{end}}"
+            "description": "Chinese reason: machine/dir/model."
           },
           "done_when": {
             "type": "array",
@@ -159,11 +159,11 @@ wait_seconds only observes one immediate task dispatch inline ≤50s: completed(
             "items": {
               "type": "string"
             },
-            "description": "{{if eq .Lang "ja"}}検証可能な完了条件（日本語）。{{else}}Checkable results ({{if eq .Lang "en"}}English{{else}}Chinese{{end}}).{{end}} Guided writes require; model-led optional."
+            "description": "Checkable results (Chinese). Guided writes require; model-led optional."
           },
           "goal": {
             "type": "string",
-            "description": "{{if eq .Lang "en"}}English outcome; read-only tasks.{{else if eq .Lang "ja"}}得られる結果（日本語）。読み取り専用タスクは必須。{{else}}Chinese outcome; read-only tasks.{{end}}"
+            "description": "Chinese outcome; read-only tasks."
           },
           "out_of_bounds": {
             "type": "array",
@@ -171,7 +171,7 @@ wait_seconds only observes one immediate task dispatch inline ≤50s: completed(
             "items": {
               "type": "string"
             },
-            "description": "{{if eq .Lang "en"}}Forbidden actions/areas (English).{{else if eq .Lang "ja"}}禁止事項・対象外（日本語）。{{else}}Forbidden actions/areas (Chinese).{{end}}"
+            "description": "Forbidden actions/areas (Chinese)."
           },
           "due": {"type": "string", "description": "RFC3339 or 2h/3d"},
           "continues": {
@@ -260,7 +260,7 @@ wait_seconds only observes one immediate task dispatch inline ≤50s: completed(
           },
           "tier": {
             "type": "string",
-            "description": "{{if .CollaborationRoles}}{{if eq .Lang "ja"}}派遣する協力ロールのハンドル。省略すると既定のロールを使う。{{else if eq .Lang "en"}}Worker collaboration role handle. Omit to use the default role.{{else}}派发角色的句柄，省略时使用默认角色。{{end}}{{else}}preset; launcher/model/effort/speed win{{end}}"
+            "description": "{{if .CollaborationRoles}}派发角色的句柄，省略时使用默认角色。{{else}}preset; launcher/model/effort/speed win{{end}}"
           },
           "speed": {
             "type": "string",

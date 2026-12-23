@@ -22,10 +22,8 @@ type MCPTool struct {
 }
 
 // mcp/<scene>/<tool>.md: the description (one paragraph), an empty line, then the input schema in a ```json block.
-// Rendered with the caller's Lang. An empty language uses the zh-Hans catalog.
+// The compiled descriptions use the Simplified Chinese prompts.
 var mcpTools = sync.OnceValue(func() map[string]MCPTool { return loadMCP("") })
-var mcpEnglish = sync.OnceValue(func() map[string]MCPTool { return loadMCP("en") })
-var mcpJapanese = sync.OnceValue(func() map[string]MCPTool { return loadMCP("ja") })
 
 // MCPData carries the owner language, never request text or source content.
 type MCPData struct {
@@ -68,17 +66,6 @@ func MCPLanguageGuidance(lang string) string {
 	return render("shared/mcp_language", MCPData{Lang: lang})
 }
 
-func mcpForLanguage(lang string) map[string]MCPTool {
-	switch lang {
-	case "", "zh-Hans":
-		return mcpTools()
-	case "ja":
-		return mcpJapanese()
-	default:
-		return mcpEnglish()
-	}
-}
-
 var roleTools = map[string]string{
 	"task_plan":        "mcp/agents/task_plan",
 	"agent_start":      "mcp/agents/agent_start",
@@ -86,8 +73,6 @@ var roleTools = map[string]string{
 }
 
 var mcpRoleChinese = sync.OnceValue(func() map[string]MCPTool { return loadRoleTools("") })
-var mcpRoleEnglish = sync.OnceValue(func() map[string]MCPTool { return loadRoleTools("en") })
-var mcpRoleJapanese = sync.OnceValue(func() map[string]MCPTool { return loadRoleTools("ja") })
 
 func loadRoleTools(lang string) map[string]MCPTool {
 	out := make(map[string]MCPTool, len(roleTools))
@@ -101,20 +86,9 @@ func loadRoleTools(lang string) map[string]MCPTool {
 	return out
 }
 
-func roleToolsForLanguage(lang string) map[string]MCPTool {
-	switch lang {
-	case "", "zh-Hans":
-		return mcpRoleChinese()
-	case "ja":
-		return mcpRoleJapanese()
-	default:
-		return mcpRoleEnglish()
-	}
-}
-
 // RoleDispatchTool returns the role-based variant of a built-in dispatch tool.
-func RoleDispatchTool(name, lang string) MCPTool {
-	tool, ok := roleToolsForLanguage(lang)[name]
+func RoleDispatchTool(name, _ string) MCPTool {
+	tool, ok := mcpRoleChinese()[name]
 	if !ok {
 		panic("prompts: no role dispatch tool " + name)
 	}
@@ -148,6 +122,7 @@ func loadMCP(lang string) map[string]MCPTool {
 }
 
 func renderMCPTool(name, p string, data MCPData) (MCPTool, error) {
+	data.Lang = ""
 	raw := render(p, data) + "\n"
 	desc, rest, ok := strings.Cut(raw, schemaFence)
 	schema, ok2 := strings.CutSuffix(rest, "\n```\n")
@@ -175,12 +150,8 @@ func InheritedTaskSpawnTool(lang string) MCPTool {
 func ToolNames() []string { return slices.Sorted(maps.Keys(mcpTools())) }
 
 // LookupTool returns the built-in MCP tool named name (mcp/<scene>/<name>.md), if it exists.
-func LookupTool(name string, language ...string) (MCPTool, bool) {
-	lang := ""
-	if len(language) > 0 {
-		lang = language[0]
-	}
-	t, ok := mcpForLanguage(lang)[name]
+func LookupTool(name string, _ ...string) (MCPTool, bool) {
+	t, ok := mcpTools()[name]
 	if !ok {
 		return MCPTool{}, false
 	}
@@ -214,18 +185,15 @@ func LocalizeTool(t MCPTool, lang string) MCPTool {
 		if _, ok := mcpTools()[name]; !ok {
 			continue
 		}
-		for _, source := range []string{"", "en", "ja"} {
-			original := mcpForLanguage(source)[name]
-			if sameMCPDefinition(t, original) {
-				localized := Tool(name, lang)
-				localized.Name = t.Name
-				return localized
-			}
-			if _, dispatch := roleTools[name]; dispatch && sameMCPDefinition(t, roleToolsForLanguage(source)[name]) {
-				localized := RoleDispatchTool(name, lang)
-				localized.Name = t.Name
-				return localized
-			}
+		if sameMCPDefinition(t, mcpTools()[name]) {
+			localized := Tool(name, lang)
+			localized.Name = t.Name
+			return localized
+		}
+		if _, dispatch := roleTools[name]; dispatch && sameMCPDefinition(t, mcpRoleChinese()[name]) {
+			localized := RoleDispatchTool(name, lang)
+			localized.Name = t.Name
+			return localized
 		}
 	}
 	return t

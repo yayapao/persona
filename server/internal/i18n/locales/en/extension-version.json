@@ -1,4 +1,0 @@
-{
-  "hub_too_old": "This extension needs a newer version of the Persona server. Update the Persona server first (required: {required}, current: {current}).",
-  "hub_incompatible": "This extension requires Persona server build {required}; this one is {current}."
-}

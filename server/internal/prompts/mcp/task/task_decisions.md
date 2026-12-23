@@ -1,4 +1,4 @@
-{{if eq .Lang "ja"}}タスクの判断履歴を確認するか、観測した結果を記録します。記録には question と choice が必要です。本人の保留中の回答には task_decided を使います。{{else if eq .Lang "en"}}Read the task's decision history or record an observed outcome with question and choice. Use task_decided for the person's answer to a pending decision.{{else}}读取任务的决策记录，或用 question 和 choice 记录已观察到的结果。用户对待处理决策的答复请用 task_decided。{{end}}{{template "shared/mcp_language" .}}
+读取任务的决策记录，或用 question 和 choice 记录已观察到的结果。用户对待处理决策的答复请用 task_decided。{{template "shared/mcp_language" .}}
 
 ```json
 {

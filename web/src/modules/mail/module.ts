@@ -1,6 +1,6 @@
 import { moduleFeature } from "../../core/module-flags";
 import type { ModuleDescriptor } from "../../core/module-host";
-import { byLanguage, t, type CatalogModule } from "../../i18n";
+import { t } from "../../i18n";
 
 export const mail: ModuleDescriptor = {
   id: "mail",
@@ -9,6 +9,6 @@ export const mail: ModuleDescriptor = {
   description: () => t("settings-features.module_mail_hint"),
   mailbox: true,
   i18nNamespaces: ["mail"],
-  locales: byLanguage(import.meta.glob<CatalogModule>("../../i18n/locales/*/_meta.json", { query: "?catalog=module-mail" })),
+  locales: () => import("../../i18n/locales/zh-Hans/_meta.json?catalog=module-mail&persona-catalog"),
   load: () => import("./mail-code").then((m) => m.code),
 };

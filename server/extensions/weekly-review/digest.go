@@ -273,15 +273,7 @@ func (svc *service) evidence(ctx context.Context, on contentOn, from, to time.Ti
 	return ev, entry, nil
 }
 
-func languageName(lang string) string {
-	switch lang {
-	case "en":
-		return "English"
-	case "ja":
-		return "日本語"
-	}
-	return ""
-}
+func languageName(_ string) string { return "" }
 
 func clip(text string, limit int) string {
 	if len(text) <= limit {

@@ -29,7 +29,7 @@ type rawModelReview struct {
 }
 
 func buildSystemPrompt(kind, lang string) string {
-	name := map[string]string{"en": "English", "zh-Hans": "Simplified Chinese", "ja": "Japanese"}[lang]
+	name := "简体中文"
 	return strings.NewReplacer("{{.Kind}}", kind, "{{.Language}}", name).Replace(string(resource("prompts/review.md")))
 }
 

@@ -110,7 +110,7 @@ Give `ultracode: true` for a large task spanning many files or needing several r
     },
     "tier": {
       "type": "string",
-      "description": "{{if .CollaborationRoles}}{{if eq .Lang "ja"}}派遣する協力ロールのハンドル。省略すると既定のロールを使う。{{else if eq .Lang "en"}}Worker collaboration role handle. Omit to use the default role.{{else}}派发角色的句柄，省略时使用默认角色。{{end}}{{else}}preset shortcut; explicit launcher/model/effort/speed override{{end}}"
+      "description": "{{if .CollaborationRoles}}派发角色的句柄，省略时使用默认角色。{{else}}preset shortcut; explicit launcher/model/effort/speed override{{end}}"
     },
     "host": {
       "type": "string",

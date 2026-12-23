@@ -1,6 +1,0 @@
-{
-  "sending": "Sending…",
-  "processing": "Processing…",
-  "queued": "Delivered. Waiting for this step to finish.",
-  "from": "From {name}"
-}

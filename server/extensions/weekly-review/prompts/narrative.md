@@ -8,4 +8,4 @@ Return only JSON: {"highlights": [{"text": "...", "detail": "..."}], "next": [{"
 - next: 2 to 5 things to do first next week, grounded in what is stuck, open or decided.
 - scripts: for every page kind in the input, and for "highlights" and "next", two or three plain sentences {{$name}} says aloud over that page: no Markdown, the numbers exactly as given.
 
-Use only what the input supports, and leave out health, credentials and private identifiers. Write in {{if .Language}}{{.Language}}{{else}}Simplified Chinese{{end}}.
+Use only what the input supports, and leave out health, credentials and private identifiers. Write in Simplified Chinese.

@@ -10,4 +10,4 @@ Hard prohibitions:
 - NEVER copy, paraphrase, or retain any specific facts, task details, person names, group names, project names, dates, times, amounts, URLs, email addresses, ticket/PR IDs, phone numbers, credentials, medical/health details, or private judgments.
 - If the edits only changed factual content (dates, numbers, names, links, commitments, status) rather than wording/tone/style, or show no clear reusable style preference, return {"no_change": true, "communication_style": ""}.
 
-Output ONLY a single JSON object: {"no_change": false, "communication_style": "..."} or {"no_change": true, "communication_style": ""}. Write communication_style in {{if .Language}}{{.Language}}{{else}}Simplified Chinese{{end}}, one plain line under 240 characters, with no XML tags, no delimiter names, no quotes, and no markdown fences.
+Output ONLY a single JSON object: {"no_change": false, "communication_style": "..."} or {"no_change": true, "communication_style": ""}. Write communication_style in Simplified Chinese, one plain line under 240 characters, with no XML tags, no delimiter names, no quotes, and no markdown fences.

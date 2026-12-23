@@ -4,7 +4,7 @@
 //
 // Its hub flag is module.execution-pools (core/module-host.ts, the hub flag rule): off on a new hub that publishes
 // module flags without it, and can be hidden in this browser from its integration detail.
-import { byLanguage, t, type CatalogModule } from "../../i18n";
+import { t } from "../../i18n";
 import { moduleFeature } from "../../core/module-flags";
 import type { ModuleDescriptor } from "../../core/module-host";
 
@@ -39,6 +39,6 @@ export const executionPools: ModuleDescriptor = {
   ],
   newAgentSlots: ["advanced.options"],
   i18nNamespaces: ["execution-pools"],
-  locales: byLanguage(import.meta.glob<CatalogModule>("../../i18n/locales/*/_meta.json", { query: "?catalog=module-execution-pools" })),
+  locales: () => import("../../i18n/locales/zh-Hans/_meta.json?catalog=module-execution-pools&persona-catalog"),
   load: () => import("./code").then((m) => m.code),
 };

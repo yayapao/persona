@@ -6,7 +6,7 @@
 // call page (call.ts, ReviewCall.tsx); its code loads when such a call is answered.
 //
 // Its hub flag is module.weekly-review: a hub that publishes module flags turns it off by leaving the flag out.
-import { byLanguage, t, type CatalogModule } from "../../i18n";
+import { t } from "../../i18n";
 import { moduleFeature } from "../../core/module-flags";
 import type { ModuleDescriptor } from "../../core/module-host";
 
@@ -25,7 +25,7 @@ export const weeklyReview: ModuleDescriptor = {
   }],
   callKinds: ["review"],
   i18nNamespaces: ["weekly-review"],
-  locales: byLanguage(import.meta.glob<CatalogModule>("../../i18n/locales/*/_meta.json", { query: "?catalog=module-weekly-review" })),
+  locales: () => import("../../i18n/locales/zh-Hans/_meta.json?catalog=module-weekly-review&persona-catalog"),
   load: () => Promise.all([import("./ReviewPage"), import("./ReviewSettings"), import("./call")])
     .then(([page, settings, call]) => ({ Page: page.ReviewPage, settings: { "weekly-review": settings.ReviewSettings }, calls: { review: call.takeReviewCall } })),
 };

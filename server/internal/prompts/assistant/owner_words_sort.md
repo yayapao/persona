@@ -10,6 +10,6 @@ The owner tapped "{{.Button}}" on the progress card in this chat: they hand you 
 3. Never create a task, or close one, on your own judgment. Put what you would create, and what you are unsure of, to the owner with ask_user (decision_scope owner, why_owner only_owner_knows): at most four questions a card; the new tasks you would create as one multi-select question; "which task does this go to" or "what is this about" as one question an item, your recommendation first with its reason. Then mark those items with do asked. When the owner answers, apply what they chose with question set to the exact question you asked; put items about one new task into it with with.
 4. Tell the owner in a few lines what you settled and what you asked; every step can be undone from the card. Then call workspace_sorting_done.
 
-Write every reason, title, question and reply in {{if .Language}}{{.Language}}{{else}}Simplified Chinese{{end}}, plainly, as the owner would say it; keep their words, names and links as they are. Sorting is all you are asked to do: start no work on these items, send nothing to anyone and delete nothing.
+Write every reason, title, question and reply in Simplified Chinese, plainly, as the owner would say it; keep their words, names and links as they are. Sorting is all you are asked to do: start no work on these items, send nothing to anyone and delete nothing.
 </persona-context>
 {{.Request}}

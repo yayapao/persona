@@ -37,7 +37,7 @@
 // drawn nor fetched while waiting for the hello.
 import type { ComponentType, ReactElement, ReactNode, RefObject } from "react";
 import { useSyncExternalStore } from "react";
-import { addCatalogs, type CatalogLoaders } from "../i18n";
+import { addCatalogs, type CatalogLoader } from "../i18n";
 import type { IconName } from "../ui/icons";
 import type { UIColor } from "../lib/extension-ui-v6";
 import type { InboxItem } from "../lib/inbox";
@@ -538,7 +538,7 @@ export interface ModuleDescriptor {
   /** Its namespaces (`<id>` or `<id>-…`), loaded with its code from the shared or module-local locale directory. */
   i18nNamespaces?: readonly string[];
   /** Those namespaces' catalog, one loader per language (`?catalog=module-<id>`, web/i18n-catalogs.ts). */
-  locales?: CatalogLoaders;
+  locales?: CatalogLoader;
   /** Its code: a dynamic import(), so it is its own chunk. */
   load: () => Promise<ModuleCode>;
 }

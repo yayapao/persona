@@ -3,7 +3,7 @@
 //
 // Its hub flag is module.health (core/module-host.ts, the hub flag rule): a hub that publishes module flags turns it off
 // by leaving the flag out. Older hubs keep it on. Its integration detail can hide it in this browser.
-import { byLanguage, t, type CatalogModule } from "../../i18n";
+import { t } from "../../i18n";
 import { moduleFeature } from "../../core/module-flags";
 import type { ModuleDescriptor } from "../../core/module-host";
 import { HEALTH_INTAKE_UI } from "../../lib/health-intake-ui";
@@ -20,6 +20,6 @@ export const health: ModuleDescriptor = {
   // right after Inbox, where it always was
   navItems: [{ key: "health", path: "/health", icon: "heart", label: () => t("sidebar.nav_health"), short: () => t("sidebar.nav_health_short"), color: "pink", after: "inbox" }],
   i18nNamespaces: ["health"],
-  locales: byLanguage(import.meta.glob<CatalogModule>("../../i18n/locales/*/_meta.json", { query: "?catalog=module-health" })),
+  locales: () => import("../../i18n/locales/zh-Hans/_meta.json?catalog=module-health&persona-catalog"),
   load: () => Promise.all([import("./Health"), import("./HealthIntakePage")]).then(([home, intake]) => ({ Page: home.HealthPage, ExtensionPage: intake.HealthIntakeModulePage })),
 };

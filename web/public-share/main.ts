@@ -2,7 +2,7 @@ import "virtual:public-share-palette";
 import "../src/ui/share-tokens.css";
 import "./style.css";
 import { disconnectHighlighter } from "./highlight";
-import { createTranslator, resolveLanguage } from "./i18n";
+import { t } from "./i18n";
 import {
   edgeLoaderView,
   element,
@@ -28,11 +28,6 @@ import { Viewer, type ViewerState } from "./viewer";
 
 const EDGE_LOAD_MARGIN = 320;
 const JUMP_SCROLL_THRESHOLD = 240;
-
-const browserLanguages = navigator.languages?.length ? navigator.languages : [navigator.language];
-const lang = resolveLanguage(browserLanguages);
-const t = createTranslator(lang);
-document.documentElement.lang = lang;
 
 const scheme = matchMedia("(prefers-color-scheme: dark)");
 const applyScheme = () => document.documentElement.classList.toggle("dark", scheme.matches);
@@ -277,7 +272,7 @@ function render(state: ViewerState): void {
     const title = state.page.title?.trim() || t("public-share.title");
     document.title = `${title} — ${t("public-share.brand")}`;
 
-    const header = headerView(state.page, lang, t);
+    const header = headerView(state.page, t);
     headerEl = header;
 
     const main = element("main", undefined, "share-main");
@@ -293,7 +288,7 @@ function render(state: ViewerState): void {
     }
 
     newerSlot = element("div", undefined, "share-edge-slot share-edge-slot-bottom");
-    const footer = footerView(state.page, lang, t);
+    const footer = footerView(state.page, t);
     main.append(olderSlot, content, newerSlot, footer);
 
     root.replaceChildren(header, main);
@@ -332,7 +327,7 @@ function render(state: ViewerState): void {
   document.title = `${stateTitle} — ${t("public-share.brand")}`;
   const main = element("main", undefined, "share-main share-main-state");
   const box = stateView(phase, t, state.busy, phase === "error" ? () => viewer.retry() : undefined);
-  const footer = footerView(null, lang, t);
+  const footer = footerView(null, t);
   main.append(box, footer);
   root.replaceChildren(main);
   updateJumpControls();

@@ -1,9 +1,7 @@
 import "virtual:public-review-palette";
 import "../src/ui/share-tokens.css";
 import "./style.css";
-import en from "../src/i18n/locales/en/public-review.json";
 import zh from "../src/i18n/locales/zh-Hans/public-review.json";
-import ja from "../src/i18n/locales/ja/public-review.json";
 import { resolveInviteToken } from "./api";
 import {
   applyQuoteHighlights,
@@ -19,12 +17,10 @@ import { ReviewViewerController, threadsForSection, type CommentThreadNode, type
 // a phone) that lists every comment or one paragraph's threads. A highlight leads to its comment and a comment's quote
 // back to the text. The first comment asks for a name in place. The API calls are the controller's (viewer.ts).
 
-const primary = navigator.language.split("-")[0];
-const lang = primary === "zh" ? "zh-Hans" : primary === "ja" ? "ja" : "en";
-const strings = lang === "zh-Hans" ? zh : lang === "ja" ? ja : en;
-type Key = `public-review.${keyof typeof en}`;
+const lang = "zh-Hans";
+type Key = `public-review.${keyof typeof zh}`;
 const t = (key: Key, vars?: Record<string, string | number>) => {
-  let out = strings[key.slice("public-review.".length) as keyof typeof en];
+  let out = zh[key.slice("public-review.".length) as keyof typeof zh];
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
       out = out.replace(`{${k}}`, String(v));
@@ -33,7 +29,6 @@ const t = (key: Key, vars?: Record<string, string | number>) => {
   return out;
 };
 
-document.documentElement.lang = lang;
 const scheme = matchMedia("(prefers-color-scheme: dark)");
 const applyScheme = () => document.documentElement.classList.toggle("dark", scheme.matches);
 applyScheme();

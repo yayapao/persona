@@ -33,6 +33,7 @@ func (h *Hub) setAccountLanguage(ctx context.Context, locale i18n.Lang) (state a
 	if !i18n.Valid(locale) {
 		return accountLanguageState{}, false, fmt.Errorf("unsupported locale %q", locale)
 	}
+	locale = i18n.Default
 	g := &h.langs
 	g.mu.Lock()
 	defer g.mu.Unlock()

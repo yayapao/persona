@@ -3,7 +3,7 @@
 //
 // Catalogs are locales/<lang>/<namespace>.json, flat "name": "text", embedded in the binary; a key is
 // "<namespace>.<name>". Placeholders are {name}; a numeric "count" picks <key>_one / <key>_other when those exist.
-// A key missing in a language falls back to en, then zh-Hans, then the key itself (the catalog test keeps them equal).
+// A missing Simplified Chinese entry returns the key itself.
 //
 //persona:layer library
 package i18n
@@ -17,123 +17,56 @@ import (
 	"io/fs"
 	"net/http"
 	"path"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"unicode"
 	"unicode/utf8"
-
-	"golang.org/x/text/feature/plural"
-	"golang.org/x/text/language"
 )
 
 // Lang is an interface language: a directory under locales (docs/protocol/i18n.md "Adding a language").
 type Lang string
 
-// The languages the code names: the source, the fallback, and Japanese (some text treats CJK differently). Any other
-// language is just its directory; nothing here lists them.
 const (
 	ZhHans Lang = "zh-Hans"
-	En     Lang = "en"
-	Ja     Lang = "ja"
+	// The legacy codes remain valid on the wire and in saved configuration.
+	En Lang = "en"
+	Ja Lang = "ja"
 )
 
-// Default is the language when no client has said one: the hub's text was Chinese before i18n.
 const Default = ZhHans
+const Fallback = Default
 
-// Fallback is the language for a tag no catalog matches, and the first one a missing key is looked up in.
-const Fallback = En
-
-// meta is a language's locales/<lang>/_meta.json.
-type meta struct {
-	// Name is the language by its own name.
-	Name string `json:"name"`
-	// Matches are the BCP 47 language subtags (lowercase) that resolve to it.
-	Matches []string `json:"matches"`
-}
-
-//go:embed all:locales
+//go:embed all:locales/zh-Hans
 var files embed.FS
 
-// Langs lists the supported languages: the source first, then the fallback, then the rest by code.
-var Langs, metas, matches = languages()
+var Langs = []Lang{Default}
 
-func languages() ([]Lang, map[Lang]meta, map[string]Lang) {
-	entries, err := fs.ReadDir(files, "locales")
-	if err != nil {
-		panic(err)
-	}
-	var langs []Lang
-	metas := map[Lang]meta{}
-	matches := map[string]Lang{}
-	for _, e := range entries {
-		if !e.IsDir() {
-			continue
-		}
-		l := Lang(e.Name())
-		raw, err := files.ReadFile(path.Join("locales", e.Name(), "_meta.json"))
-		if err != nil {
-			panic(fmt.Sprintf("i18n: %s has no _meta.json", l))
-		}
-		var m meta
-		if err := json.Unmarshal(raw, &m); err != nil {
-			panic(fmt.Sprintf("i18n: %s/_meta.json: %v", l, err))
-		}
-		langs = append(langs, l)
-		metas[l] = m
-		for _, sub := range m.Matches {
-			matches[strings.ToLower(sub)] = l
-		}
-	}
-	rank := func(l Lang) int {
-		switch l {
-		case Default:
-			return 0
-		case Fallback:
-			return 1
-		}
-		return 2
-	}
-	slices.SortFunc(langs, func(a, b Lang) int {
-		if d := rank(a) - rank(b); d != 0 {
-			return d
-		}
-		return strings.Compare(string(a), string(b))
-	})
-	return langs, metas, matches
-}
+func (l Lang) Name() string { return "简体中文" }
 
-// Name is the language by its own name (what a prompt asks the model to answer in); an unknown one is the default's.
-func (l Lang) Name() string {
-	if m, ok := metas[l]; ok {
-		return m.Name
-	}
-	return metas[Default].Name
-}
-
-// Resolve maps any BCP 47 tag to a supported language (docs/protocol/i18n.md): its language subtag picks the language whose
-// _meta.json matches it (any Chinese, Traditional too, is zh-Hans), the rest is en. An empty tag is "" (unknown), so
-// callers can tell "not said" from "said English".
+// Resolve selects Simplified Chinese for any nonempty language tag.
 func Resolve(tag string) Lang {
-	if l := Match(tag); l != "" || strings.TrimSpace(tag) == "" {
-		return l
+	if strings.TrimSpace(tag) == "" {
+		return ""
 	}
-	return Fallback
+	return Default
 }
 
-// Match is the supported language that tag's language subtag picks, as for Resolve, or "" when no _meta.json matches it
-// (ko-KR, fr) or tag is empty: for a caller with a better fallback than en.
+// Match recognizes the current and legacy language tags.
 func Match(tag string) Lang {
 	primary, _, _ := strings.Cut(strings.ReplaceAll(strings.TrimSpace(tag), "_", "-"), "-")
-	return matches[strings.ToLower(primary)]
+	switch strings.ToLower(primary) {
+	case "zh", "en", "ja":
+		return Default
+	default:
+		return ""
+	}
 }
 
-// Valid: one of the supported codes exactly (what a client sends).
+// Valid accepts locale values persisted or sent by older clients.
 func Valid(l Lang) bool {
-	_, ok := metas[l]
-	return ok
+	return l == Default || l == En || l == Ja
 }
 
 // FromAcceptLanguage resolves an Accept-Language header: its first entry (an app sends just "en"; a browser its whole
@@ -160,7 +93,7 @@ func With(ctx context.Context, l Lang) context.Context {
 	if l == "" {
 		return ctx
 	}
-	return context.WithValue(ctx, ctxKey{}, l)
+	return context.WithValue(ctx, ctxKey{}, Default)
 }
 
 // From is the context's language, "" when none was set.
@@ -169,57 +102,36 @@ func From(ctx context.Context) Lang {
 	return l
 }
 
-// Or is l, or fallback when l is unknown.
+// Or keeps an empty fallback for callers that use it to represent an absent locale.
 func (l Lang) Or(fallback Lang) Lang {
-	if Valid(l) {
-		return l
+	if Valid(l) || fallback != "" {
+		return Default
 	}
-	return fallback
+	return ""
 }
 
-// Catalogs are read on first use, one language at a time: a short-lived process (a hook) that never needs a text does
-// not pay for parsing them (#1308: the largest part of every `personad hook`'s start), and one that only ever speaks
-// en (with zh-Hans for a missing key and Has) does not parse or keep the others.
-var catalogOf = func() map[Lang]*langCatalog {
-	out := make(map[Lang]*langCatalog, len(Langs))
-	for _, l := range Langs {
-		c := &langCatalog{}
-		c.get = sync.OnceValue(func() map[string]string {
-			cat := loadLang(l)
-			c.parsed.Store(true)
-			return cat
-		})
-		out[l] = c
-	}
-	return out
-}()
+// Read the catalog on first use so short-lived processes avoid parsing it.
+var catalogParsed atomic.Bool
+var catalog = sync.OnceValue(func() map[string]string {
+	cat := loadLang(Default)
+	catalogParsed.Store(true)
+	return cat
+})
 
-// langCatalog is one language's catalog, parsed by its first get.
-type langCatalog struct {
-	get    func() map[string]string
-	parsed atomic.Bool // get has parsed it (readCatalog)
-}
-
-// catalog is l's catalog, parsed now if nothing has read it yet; nil for a language there is no catalog for.
-func catalog(l Lang) map[string]string {
-	if c := catalogOf[l]; c != nil {
-		return c.get()
+// Reverse matching can build its index without retaining a second copy.
+func readCatalog(_ Lang) map[string]string {
+	if catalogParsed.Load() {
+		return catalog()
 	}
-	return nil
-}
-
-// readCatalog is l's catalog for a read that keeps none of it (the reverse templates): the kept one when it is
-// parsed already, else a fresh parse the caller drops, so building templates leaves every other language unparsed.
-func readCatalog(l Lang) map[string]string {
-	if c := catalogOf[l]; c != nil && c.parsed.Load() {
-		return c.get()
-	}
-	return loadLang(l)
+	return loadLang(Default)
 }
 
 // retired is l's _retired.json: earlier wordings of catalog strings, by key, that deployment records and older
 // computers still carry. Only the reverse templates read it, so such text still translates; nothing shows it.
 func retired(l Lang) map[string][]string {
+	if l != Default {
+		return nil
+	}
 	raw, err := files.ReadFile(path.Join("locales", string(l), "_retired.json"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -270,38 +182,15 @@ type Args map[string]any
 // Verbatim is a source value whose punctuation must survive insertion, such as a quoted name or message.
 type Verbatim string
 
-func lookup(l Lang, key string, args Args) (string, bool) {
-	cat := catalog(l)
-	if n, ok := count(args); ok {
-		if s, ok := cat[key+"_"+pluralForm(l, n)]; ok {
-			return s, true
-		}
+func lookup(key string, args Args) (string, bool) {
+	cat := catalog()
+	if _, ok := count(args); ok {
 		if s, ok := cat[key+"_other"]; ok {
 			return s, true
 		}
 	}
 	s, ok := cat[key]
 	return s, ok
-}
-
-// pluralForm is n's CLDR cardinal category in l (one, other…), the suffix of a plural key.
-func pluralForm(l Lang, n int64) string {
-	if n < 0 {
-		n = -n
-	}
-	switch plural.Cardinal.MatchPlural(language.Make(string(l)), int(n), 0, 0, 0, 0) {
-	case plural.Zero:
-		return "zero"
-	case plural.One:
-		return "one"
-	case plural.Two:
-		return "two"
-	case plural.Few:
-		return "few"
-	case plural.Many:
-		return "many"
-	}
-	return "other"
 }
 
 func count(args Args) (int64, bool) {
@@ -318,20 +207,15 @@ func count(args Args) (int64, bool) {
 	return 0, false
 }
 
-// T is key's text in l (an unknown l is the default), placeholders filled from args.
-func T(l Lang, key string, args ...Args) string {
+// T returns the Simplified Chinese text with placeholders filled from args.
+func T(_ Lang, key string, args ...Args) string {
 	var a Args
 	if len(args) > 0 {
 		a = args[0]
 	}
-	l = l.Or(Default)
-	s, ok := lookup(l, key, a)
+	s, ok := lookup(key, a)
 	if !ok {
-		if s, ok = lookup(Fallback, key, a); !ok {
-			if s, ok = lookup(ZhHans, key, a); !ok {
-				return key
-			}
-		}
+		return key
 	}
 	if a == nil {
 		return s
@@ -427,7 +311,7 @@ func argText(v any) string {
 
 // Has: key is in the catalogs (any plural form counts).
 func Has(key string) bool {
-	cat := catalog(ZhHans)
+	cat := catalog()
 	_, a := cat[key]
 	_, b := cat[key+"_other"]
 	return a || b
@@ -436,9 +320,8 @@ func Has(key string) bool {
 // Message is an error whose text is a catalog entry: written to a client (apierr) it reads in that client's
 // language; anywhere else (logs, older paths) Error() is the default language's text, what it said before i18n.
 type Message struct {
-	Key            string
-	Args           Args
-	legacyLanguage Lang
+	Key  string
+	Args Args
 }
 
 // Err is an error with key's text.
@@ -450,14 +333,10 @@ func Err(key string, args ...Args) error {
 	return m
 }
 
-// ErrEnglish keeps an English-origin error's no-locale/log text while explicit client locales translate it.
-func ErrEnglish(key string, args ...Args) error {
-	m := Err(key, args...).(*Message)
-	m.legacyLanguage = En
-	return m
-}
+// ErrEnglish is the legacy error constructor.
+func ErrEnglish(key string, args ...Args) error { return Err(key, args...) }
 
-func (m *Message) Error() string { return T(m.legacyLanguage.Or(Default), m.Key, m.Args) }
+func (m *Message) Error() string { return T(Default, m.Key, m.Args) }
 
 // Text is the message in l.
 func (m *Message) Text(l Lang) string {

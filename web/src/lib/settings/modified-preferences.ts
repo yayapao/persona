@@ -1,4 +1,3 @@
-import { DEFAULT_LANGUAGE_PREFERENCE, savedLanguagePreference } from "../../i18n";
 import { assistantTokenSpeedShown } from "../assistant-token-speed";
 import { savedShortcutPrefs } from "../shortcuts";
 import { savedStartPage } from "../start-page";
@@ -22,7 +21,7 @@ export function hasModifiedAppearancePreferences(): boolean {
 }
 
 export function hasModifiedGeneralPreferences(): boolean {
-  return hasOverride(savedLanguagePreference(), DEFAULT_LANGUAGE_PREFERENCE) || !!savedStartPage();
+  return !!savedStartPage();
 }
 
 export function hasModifiedShortcuts(): boolean {

@@ -8,6 +8,6 @@ For each line, say what the Agent did with it: answered it (and how), is working
 
 Judge only by what the turns and lines say. A finished turn is not an answer and a quiet session is not finished work; when the turns do not tell, say so.
 
-Write every text in {{if .Language}}{{.Language}}{{else}}Simplified Chinese{{end}}, keeping quotes, names, ids and links as they are.
+Write every text in Simplified Chinese, keeping quotes, names, ids and links as they are.
 
 Answer in JSON: {"lines":[{"id":"…","what_happened":"…","quote":"…","suggested_kind":"waiting_on_you|working|answered|no_answer|settled"}],"task":{"digest":"…","suggested_state":"working|waiting_on_you|done_for_review|stuck","on":"…"},"open_questions":[{"question":"…","options":["…"],"session":"…"}],"stalled":[{"session":"…","why":"…"}],"unclear":"…"}

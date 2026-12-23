@@ -14,7 +14,7 @@ func resource(name string) []byte {
 }
 
 var Locales = map[string][]byte{
-	"en": resource("locales/en.json"), "zh-Hans": resource("locales/zh-Hans.json"), "ja": resource("locales/ja.json"),
+	"zh-Hans": resource("locales/zh-Hans.json"),
 }
 
 var messages = func() map[string]map[string]string {
@@ -29,19 +29,7 @@ var messages = func() map[string]map[string]string {
 	return result
 }()
 
-func language(locale string) string {
-	first, _, _ := strings.Cut(locale, ",")
-	first, _, _ = strings.Cut(first, ";")
-	base, _, _ := strings.Cut(strings.ReplaceAll(strings.ToLower(strings.TrimSpace(first)), "_", "-"), "-")
-	switch base {
-	case "zh", "", "*":
-		return "zh-Hans"
-	case "ja":
-		return "ja"
-	default:
-		return "en"
-	}
-}
+func language(locale string) string { return "zh-Hans" }
 
 type labels map[string]string
 

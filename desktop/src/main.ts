@@ -36,7 +36,7 @@ import { restoreWindow, DEFAULT_WINDOW } from "./window-state.js";
 import { WindowZoom } from "./window-zoom.js";
 import { closeToTray, installTray } from "./tray.js";
 import type { DesktopTray } from "./tray.js";
-import { desktopLocale, loadStrings, type DesktopStrings } from "./strings.js";
+import { loadStrings, type DesktopStrings } from "./strings.js";
 import { appMenuTemplate } from "./app-menu.js";
 import { installFileMenu } from "./file-menu.js";
 import { updateMenu } from "./update-state.js";
@@ -987,7 +987,7 @@ else {
     // Resume by itself is not proof that the person unlocked the computer; only unlock-screen restores presence.
     powerMonitor.on("resume", publishPresence);
     presenceTimer = setInterval(publishPresence, 30_000);
-    const strings = await loadStrings(join(import.meta.dirname, "locales"), desktopLocale(app.getLocale()));
+    const strings = await loadStrings(join(import.meta.dirname, "locales"));
     fileMenuStrings = strings;
     liveLabels = {
       call: strings.tray_call ?? "Call Persona", startMeeting: strings.tray_start_meeting ?? "Start Meeting",

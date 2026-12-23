@@ -27,8 +27,8 @@ mac:
   icon: build/icon.png
   category: public.app-category.productivity
   extendInfo:
-    NSMicrophoneUsageDescription: Persona uses the microphone for dictation, calls and recording meetings.
-    NSSpeechRecognitionUsageDescription: Persona uses speech recognition for dictation and meetings.
+    NSMicrophoneUsageDescription: Persona 使用麦克风进行听写、通话和会议录制。
+    NSSpeechRecognitionUsageDescription: Persona 使用语音识别进行听写和会议转写。
   minimumSystemVersion: "15.0"
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist

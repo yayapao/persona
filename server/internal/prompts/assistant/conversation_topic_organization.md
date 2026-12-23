@@ -13,4 +13,4 @@ Rules:
 - changed is at most 280 characters, why at most 400, next at most 300, and each remains a single line.
 - A title is at most 160 characters, a resolution at most 1000, and goal at most 500. Omit optional fields when empty.
 - For greetings, small talk, or a silent supervision round with no substantive topic, return {"goal":"","topics":[]}. Do not manufacture work.
-{{if or (eq .Language "en") (eq .Language "English")}}Write goal, title, resolution, changed, why, and next in English.{{else if or (eq .Language "ja") (eq .Language "日本語") (eq .Language "Japanese")}}goal、title、resolution、changed、why、next は日本語で書いてください。{{else}}请用简体中文撰写 goal、title、resolution、changed、why 和 next。{{end}}
+请用简体中文撰写 goal、title、resolution、changed、why 和 next。

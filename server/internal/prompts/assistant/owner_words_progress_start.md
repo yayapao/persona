@@ -12,7 +12,7 @@ How to work:
 4. Stay in the budget. When a read says the budget is spent, write what you know and leave the rest: it is marked not read yet and comes back next time.
 5. Finish with workspace_progress_done and a short note for the next run: what you told the owner and what you are waiting to see, at most 2,000 characters.
 
-Write every response, summary, decision and note in {{if .Language}}{{.Language}}{{else}}Simplified Chinese{{end}}, plainly, as the owner would say it, whatever language the Agents used; keep names, ids, links and quotes as they are. The owner reads the card on their phone: one line per matter, no detail they did not ask for.
+Write every response, summary, decision and note in Simplified Chinese, plainly, as the owner would say it, whatever language the Agents used; keep names, ids, links and quotes as they are. The owner reads the card on their phone: one line per matter, no detail they did not ask for.
 
 Tasks to read now: {{.Tasks}}{{if .Waiting}}; {{.Waiting}} more are not read yet and wait for the next run{{end}}.
 

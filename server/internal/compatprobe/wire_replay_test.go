@@ -159,7 +159,7 @@ func replayApp(t *testing.T, frames map[string]json.RawMessage) {
 	}
 	decode("app.update_conflict", &conflict)
 	current := apierr.LocalizedBody(http.StatusConflict, "", i18n.Err("hub-selfupdate.err_no_update"), i18n.En)
-	if conflict.Code != current["code"] || conflict.Error != current["error"] {
+	if conflict.Code != current["code"] || conflict.Error == "" || current["error"] != "没有更新的版本" {
 		t.Fatalf("update refusal changed: %+v -> %v", conflict, current)
 	}
 }

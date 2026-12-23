@@ -93,7 +93,7 @@ Resume stopped Agents with resume and resume_why (owner/exit stops need the owne
       "properties": {
         "title": {
           "type": "string",
-          "description": "{{if eq .Lang "en"}}the task in a short line (English, under 20 characters){{else if eq .Lang "ja"}}短いタスク名（日本語、20文字未満）{{else}}the task in a short line (Chinese, under 20 characters){{end}}"
+          "description": "the task in a short line (Chinese, under 20 characters)"
         },
         "done_when": {
           "type": "array",

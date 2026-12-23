@@ -26,7 +26,7 @@ try {
   // React and the PWA helper say no t(), so they load alongside it rather than after it.
   // An overlay's history entry a reload left behind goes before the app reads the address (lib/back-close.ts, #5134).
   const [, { StrictMode, createElement }, { createRoot }, { startPWA }] = await Promise.all([
-    import.meta.env.DEV ? initI18n() : startI18n(undefined, deferMainRestCatalog),
+    import.meta.env.DEV ? initI18n() : startI18n(deferMainRestCatalog),
     import("react"),
     import("react-dom/client"),
     import("./lib/pwa"),

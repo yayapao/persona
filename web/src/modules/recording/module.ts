@@ -9,7 +9,7 @@
 // Meetings (docs/web/web.md "Meetings"): the sidebar's Meetings entry (under More until the user moves it, as every
 // module's page) opens /meetings, where a meeting is recorded in this browser and transcribed on the hub; while one
 // records away from that page, the shell's live panel says so (`shell.live`).
-import { byLanguage, t, type CatalogModule } from "../../i18n";
+import { t } from "../../i18n";
 import { moduleFeature } from "../../core/module-flags";
 import type { ModuleDescriptor } from "../../core/module-host";
 
@@ -23,7 +23,7 @@ export const recording: ModuleDescriptor = {
   navItems: [{ key: "meetings", path: "/meetings", icon: "users", label: () => t("sidebar.nav_meetings"), color: "red", after: "kb" }],
   shellSlots: ["shell.live"],
   i18nNamespaces: ["recording"],
-  locales: byLanguage(import.meta.glob<CatalogModule>("../../i18n/locales/*/_meta.json", { query: "?catalog=module-recording" })),
+  locales: () => import("../../i18n/locales/zh-Hans/_meta.json?catalog=module-recording&persona-catalog"),
   load: () =>
     Promise.all([import("./RecordingDetail"), import("./meetings/MeetingsPage"), import("./meetings/LiveRecording")]).then(([detail, page, live]) => ({
       KBDetail: detail.RecordingDetail,

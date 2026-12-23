@@ -4,7 +4,7 @@
 //
 // Its hub flag is module.voice (core/module-host.ts, the hub flag rule): a hub that publishes module flags turns it off
 // by leaving the flag out, every older hub keeps it on, and its integration detail can hide it in this browser. Off, the composer has no voice button and no call can start; typing and sending are unchanged.
-import { t, byLanguage, type CatalogModule } from "../../i18n";
+import { t } from "../../i18n";
 import { moduleFeature } from "../../core/module-flags";
 import type { ModuleDescriptor } from "../../core/module-host";
 
@@ -20,6 +20,6 @@ export const voice: ModuleDescriptor = {
   // a call goes on while its conversation's page is away: the shell's live strip shows it on every page (#20622)
   shellSlots: ["shell.live"],
   i18nNamespaces: ["voice"],
-  locales: byLanguage(import.meta.glob<CatalogModule>("../../i18n/locales/*/_meta.json", { query: "?catalog=module-voice" })),
+  locales: () => import("../../i18n/locales/zh-Hans/_meta.json?catalog=module-voice&persona-catalog"),
   load: () => import("./chat/slots").then((m) => ({ chat: m.chat, shell: m.shell })),
 };

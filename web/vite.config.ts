@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { defineConfig, minify, normalizePath, type Logger, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { brotliCopies, earlyCatalogBytes, EARLY_CATALOG_BUDGET, firstScreenBytes, firstScreenOverBudget, firstScreenRoom, fontStartupScript, gzipBytes, IDLE_TIER_BUDGET, idleImports, localeDirs, preloadAfterBase, preloadScript, standalonePages, startupGaps, startupSurplus } from "./src/startup-preload";
+import { brotliCopies, earlyCatalogBytes, EARLY_CATALOG_BUDGET, firstScreenBytes, firstScreenOverBudget, firstScreenRoom, fontStartupScript, gzipBytes, IDLE_TIER_BUDGET, idleImports, preloadAfterBase, preloadScript, standalonePages, startupGaps, startupSurplus } from "./src/startup-preload";
 import { codeSplitting } from "./src/chunk-groups";
 import { textScale } from "./src/lib/text-scale";
 import { classicWorkerProblem } from "./src/sw-entry-check";
@@ -182,9 +182,8 @@ function startupPreload(idle: Set<string>): Plugin {
           roots.forEach(visit);
           return files;
         };
-        const langs = localeDirs(fileURLToPath(new URL("./src/i18n/locales", import.meta.url)));
-        const meta = (lang: string) => fileURLToPath(new URL(`./src/i18n/locales/${lang}/_meta.json`, import.meta.url));
-        const catalogs = (kind: string) => Object.fromEntries(Object.keys(langs).map((lang) => [lang, find(`i18n-catalog:${kind}:${meta(lang)}.js`).fileName]));
+        const meta = fileURLToPath(new URL("./src/i18n/locales/zh-Hans/_meta.json", import.meta.url));
+        const catalog = (kind: string) => find(`i18n-catalog:${kind}:${meta}.js`).fileName;
         const main = new Set([ctx.chunk.fileName, ...ctx.chunk.imports]);
         // main, what it imports statically and their CSS: the page's own tags (Vite preloads the whole static closure)
         const entry = group([ctx.chunk], new Set());
@@ -196,8 +195,7 @@ function startupPreload(idle: Set<string>): Plugin {
           // the modules with such pages, which main.tsx reads first, then the page's own code; the core-only lane builds
           // no module, so it has none of their pages
           standalone: Object.fromEntries((CORE_ONLY ? [] : standalonePages()).map(({ base, module }) => [base, { module, files: page(["/src/modules/standalone.ts", `/src/modules/${module}/standalone.tsx`]) }])),
-          catalogs: catalogs("client-startup"),
-          matches: Object.fromEntries(Object.entries(langs).flatMap(([lang, ms]) => ms.map((m) => [m.toLowerCase(), lang]))),
+          catalog: catalog("client-startup"),
         };
         const script = preloadScript(files, { earlyAssistant: true });
         // What runs with only the startup catalog: the groups and main.tsx's other imports (not preloaded).
@@ -206,9 +204,9 @@ function startupPreload(idle: Set<string>): Plugin {
         const fonts = find("/src/ui/font-startup.ts");
         if (first.has(fonts.fileName)) this.error("startup-preload: web fonts must load after the first screen");
         // a module's own strings load with its code (core/module-host.ts loadModule), before a page of its own draws
-        const modules = moduleIds(meta("en"));
-        const keys = clientKeys(meta("en")).filter((key) => !namespaceModule(key.slice(0, key.indexOf(".")), modules));
-        const startupKeys = startupEntries(meta("en"));
+        const modules = moduleIds(meta);
+        const keys = clientKeys(meta).filter((key) => !namespaceModule(key.slice(0, key.indexOf(".")), modules));
+        const startupKeys = startupEntries(meta);
         const firstCode = chunks.filter((c) => first.has(c.fileName)).map((c) => c.code);
         const gaps = startupGaps(firstCode, keys, startupKeys);
         // the other way (#23435): entries whose words the first screen carries though none of its code can read them
@@ -221,13 +219,13 @@ function startupPreload(idle: Set<string>): Plugin {
         }
         const early = new Set(group([...earlyEntryIds].map(find), new Set(first)));
         earlyFiles = [...early];
-        const earlyGaps = startupGaps(chunks.filter((c) => early.has(c.fileName)).map((c) => c.code), keys, [...startupKeys, ...earlyEntries(meta("en"))]);
+        const earlyGaps = startupGaps(chunks.filter((c) => early.has(c.fileName)).map((c) => c.code), keys, [...startupKeys, ...earlyEntries(meta)]);
         if (earlyGaps.length) {
           throw new Error(`startup-preload: the main conversation's early entries read ${earlyGaps.join(", ")} before the rest of the catalog is in: add them to src/i18n/early-namespaces.json (a key there takes every key that begins with it, a namespace all of it)`);
         }
-        const earlyCatalogFiles = catalogs("client-early");
-        earlyCatalogs = Object.entries(earlyCatalogFiles);
-        startup = [...new Set([...entry, ...shared, ...files.app, ...own, ...Object.values(files.catalogs), ...Object.values(earlyCatalogFiles), ...Object.values(catalogs("client-rest"))])];
+        const earlyCatalog = catalog("client-early");
+        earlyCatalogs = [["zh-Hans", earlyCatalog]];
+        startup = [...new Set([...entry, ...shared, ...files.app, ...own, files.catalog, earlyCatalog, catalog("client-rest")])];
         if (!idle.size) throw new Error("startup-preload: no lazyPage(…, { idle: true }) was found, so the idle tier's budget would check nothing");
         idleFiles = group([...idle].map(find), new Set([...first, ...startup]));
         const idleSet = new Set(idleFiles);
@@ -236,7 +234,7 @@ function startupPreload(idle: Set<string>): Plugin {
           const parser = tier && chunk.moduleIds.find((id) => markdownParser.test(id));
           if (parser) this.error(`startup-preload: Markdown parser ${parser} is in the ${tier} (${chunk.fileName}); load it on demand`);
         }
-        screens = Object.entries(files.catalogs).map(([lang, catalog]) => [lang, [...new Set([...entry, ...shared, ...files.app, catalog])]]);
+        screens = [["zh-Hans", [...new Set([...entry, ...shared, ...files.app, files.catalog])]]];
         // Keep the shell small as the deferred startup adds an inline loader. Compile the adjacent before-paint
         // scripts too, since the HTML entry's classic scripts do not go through the normal JS minifier.
         for (const [tag, source] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {

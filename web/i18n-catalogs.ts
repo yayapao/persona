@@ -9,10 +9,6 @@
 // none of the parts: they are its own catalog, `module-<id>`, loaded with its code and never while it is off. `modules` is all
 // of them together, for tests. `client` still has every namespace, so the checks over it see the modules' keys too.
 //
-// The page loads only its own language's catalog (src/i18n/index.ts initI18n). t() still falls back to en, then
-// zh-Hans, for a key the language lacks (docs/protocol/i18n.md), so each catalog module also exports `fallbacks`: the entries
-// of those two languages that t() could still reach from this one, computed here at build time. With complete
-// catalogs (src/i18n/catalog.test.ts) that is almost nothing, instead of two more full catalogs on the first load.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -25,11 +21,6 @@ type Kind = "client" | ClientPart | "admin" | "modules" | `module-${string}`;
 const KINDS: readonly string[] = ["client", "client-startup", "client-early", "client-rest", "admin", "modules"] satisfies Kind[];
 const isKind = (kind: string): kind is Kind => KINDS.includes(kind) || /^module-[a-z][a-z0-9-]*$/.test(kind);
 type Catalog = Record<string, string>;
-
-/** The languages t() falls back to, in order: FALLBACK_LANG and SOURCE_LANG of src/i18n/index.ts (a test checks). */
-export const FALLBACK_LANGS = ["en", "zh-Hans"] as const;
-
-const PLURAL = /_(zero|one|two|few|many|other)$/;
 
 /** src/i18n/startup-namespaces.json, from a language's _meta.json: what client-startup holds. */
 export function startupNamespacesFile(metaPath: string): string {
@@ -120,35 +111,6 @@ export function clientKeys(metaPath: string): string[] {
   return Object.keys(readCatalog(dirname(metaPath), "client"));
 }
 
-/**
- * The entries of `fallback` that t() can still read when the page's catalog is `own`: everything but the keys `own`
- * answers itself. A key `own` has answers every lookup of it; a plural form (`b_one`) is never read when `own` has the
- * base `b` or `b_other`, because a counted lookup of `b` then stops in `own`.
- */
-export function fallbackEntries(own: Catalog, fallback: Catalog): Catalog {
-  const out: Catalog = {};
-  for (const [key, text] of Object.entries(fallback)) {
-    if (Object.hasOwn(own, key)) continue;
-    const base = key.replace(PLURAL, "");
-    if (base !== key && (Object.hasOwn(own, base) || Object.hasOwn(own, `${base}_other`))) continue;
-    out[key] = text;
-  }
-  return out;
-}
-
-/** The other languages whose files a catalog's `fallbacks` reads: FALLBACK_LANGS without the catalog's own. */
-function fallbackLangs(dir: string): string[] {
-  return FALLBACK_LANGS.filter((l) => l !== basename(dir));
-}
-
-/** The fallback languages' entries t() may need for the language in `dir`, keyed by language. A key and its plural
- *  forms land in the same part (a startup entry takes every key that begins with it), so each part of the client
- *  catalog gets just its share of the whole's. */
-export function catalogFallbacks(dir: string, kind: Kind): Record<string, Catalog> {
-  const own = readCatalog(dir, kind);
-  return Object.fromEntries(fallbackLangs(dir).map((l) => [l, fallbackEntries(own, readCatalog(join(dirname(dir), l), kind))]));
-}
-
 // The import form imports every namespace JSON, so the dev server treats each as its own module and an edit to one
 // reloads only it. The inline form (the build and tests) reads and flattens them here into one module holding one
 // JSON.parse of a string: in the bundle that is about 26 KB smaller gzipped per language than ~300 object literals
@@ -161,13 +123,12 @@ export function catalogFallbacks(dir: string, kind: Kind): Record<string, Catalo
 // ~0.8 MB string literal took about 70 ms of each file's ~100 ms setup, where reading and parsing the file takes a few.
 export function catalogModule(metaPath: string, kind: Kind, inline: boolean | "file" = false): string {
   const dir = dirname(metaPath);
-  const fallbacks = `export const fallbacks = ${JSON.stringify(catalogFallbacks(dir, kind))};`;
   if (inline === "file") {
     const file = catalogJSONFile(JSON.stringify(readCatalog(dir, kind)));
-    return [`import { readFileSync } from "node:fs";`, `export default JSON.parse(readFileSync(${JSON.stringify(file)}, "utf8"));`, fallbacks].join("\n");
+    return [`import { readFileSync } from "node:fs";`, `export default JSON.parse(readFileSync(${JSON.stringify(file)}, "utf8"));`].join("\n");
   }
   if (inline) {
-    return [`export default JSON.parse(${JSON.stringify(JSON.stringify(readCatalog(dir, kind)))});`, fallbacks].join("\n");
+    return [`export default JSON.parse(${JSON.stringify(JSON.stringify(readCatalog(dir, kind)))});`].join("\n");
   }
   const path = (file: string) => JSON.stringify(file.replace(/\\/g, "/"));
   const namespaces = catalogFiles(metaPath, kind);
@@ -188,7 +149,6 @@ export function catalogModule(metaPath: string, kind: Kind, inline: boolean | "f
     ...imports,
     `import { flatten } from ${path(join(dir, "../flatten.ts"))};`,
     ...part,
-    fallbacks,
   ].join("\n");
 }
 
@@ -243,10 +203,6 @@ function catalogsPlugin(testRunner: boolean): Plugin {
       // Inlined JSON is no longer an import, so watch each file for Vitest's (and vite build --watch's) watch mode to
       // rerun on an edit.
       if (inline) for (const file of catalogFiles(path, kind as Kind)) this.addWatchFile(file);
-      // `fallbacks` reads the fallback languages' files: editing one rebuilds this module too. (Vite treats a watched
-      // path as an import of the module, so only files: a directory would fail import analysis.)
-      const dir = dirname(path);
-      for (const l of fallbackLangs(dir)) for (const file of catalogFiles(join(dirname(dir), l, "_meta.json"), kind as Kind)) this.addWatchFile(file);
       return catalogModule(path, kind as Kind, inline);
     },
   };

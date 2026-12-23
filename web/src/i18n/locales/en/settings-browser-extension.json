@@ -1,8 +1,0 @@
-{
-  "title": "Browser extension",
-  "paired": "Paired extensions",
-  "paired_status": "Paired",
-  "revoke_effect": "The extension will disconnect and need to pair again.",
-  "none": "No browser extensions paired yet.",
-  "names_only": "This list matches device names only; it does not verify extensions. Manage any other connections in the rest of Devices."
-}

@@ -1,6 +1,6 @@
 // DOM builders for the public read-only conversation share page.
 // Zero raw HTML strings, zero inline styles, fully CSP-compliant.
-import type { PublicLang, Translator } from "./i18n";
+import { PUBLIC_LANGUAGE, type Translator } from "./i18n";
 import { arrowToBottomIcon, arrowToTopIcon, brandMarkIcon, checkIcon, chevronIcon, linkIcon, toolsIcon } from "./icons";
 import { renderMarkdown } from "./markdown";
 import { formatToolSummary } from "./tool-format";
@@ -77,9 +77,9 @@ export function speakerLabels(page: PublicSharePage, t: Translator): { user: str
   return { user: t("public-share.user"), assistant: speakerLabel(page, "assistant", t) };
 }
 
-function formatDate(iso: string, lang: PublicLang): string {
+function formatDate(iso: string): string {
   try {
-    return new Intl.DateTimeFormat(lang, { dateStyle: "medium" }).format(new Date(iso));
+    return new Intl.DateTimeFormat(PUBLIC_LANGUAGE, { dateStyle: "medium" }).format(new Date(iso));
   } catch {
     return iso;
   }
@@ -100,7 +100,7 @@ export function dottedRow(items: HTMLElement[], className = ""): HTMLElement {
   return row;
 }
 
-export function headerView(page: PublicSharePage | null, lang: PublicLang, t: Translator): HTMLElement {
+export function headerView(page: PublicSharePage | null, t: Translator): HTMLElement {
   const header = element("header", undefined, "share-header");
   const inner = element("div", undefined, "share-header-inner");
   const titleText = page?.title?.trim() || t("public-share.title");
@@ -115,7 +115,7 @@ export function headerView(page: PublicSharePage | null, lang: PublicLang, t: Tr
     sourceBadge.append(brandMarkIcon("share-brand-mark share-meta-brand-mark"), element("span", agentModel || t("public-share.brand")));
     items.push(sourceBadge);
     if (page.created_at) {
-      const timeEl = element("time", formatDate(page.created_at, lang), "share-meta-item");
+      const timeEl = element("time", formatDate(page.created_at), "share-meta-item");
       timeEl.dateTime = page.created_at;
       items.push(timeEl);
     }
@@ -194,7 +194,7 @@ export function jumpControlsView(
  * names are its own (`share-page-footer…`): the Share dialog's `.share-footer` rules come in with share-tokens.css and
  * must not lay it out.
  */
-export function footerView(page: PublicSharePage | null, lang: PublicLang, t: Translator): HTMLElement {
+export function footerView(page: PublicSharePage | null, t: Translator): HTMLElement {
   const footer = element("footer", undefined, page ? "share-page-footer" : "share-page-footer share-page-footer-minimal");
   const brand = element("span", undefined, "share-page-footer-brand");
   brand.append(brandMarkIcon(), element("span", t("public-share.brand")));
@@ -202,7 +202,7 @@ export function footerView(page: PublicSharePage | null, lang: PublicLang, t: Tr
   if (page) {
     items.push(element("span", t("public-share.readonly_snapshot")));
     if (page.expires_at) {
-      items.push(element("span", t("public-share.expires", { date: formatDate(page.expires_at, lang) }), "share-page-footer-expiry"));
+      items.push(element("span", t("public-share.expires", { date: formatDate(page.expires_at) }), "share-page-footer-expiry"));
     }
   }
   footer.append(dottedRow(items, "share-page-footer-items"));

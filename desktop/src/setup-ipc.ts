@@ -8,7 +8,7 @@ import { externalBrowserURL } from "./urls.js";
 import type { HubAddress } from "./urls.js";
 import { linkStatus, runPersonaLink } from "./link.js";
 import type { LinkCommand } from "./link-contract.cjs";
-import { desktopLocale, loadStrings } from "./strings.js";
+import { DESKTOP_LOCALE, loadStrings } from "./strings.js";
 import { SETUP_SCHEME, SETUP_URL, setupAsset } from "./setup-page.js";
 
 /** Serves the setup page from its own scheme (setup-page.ts); main.ts registers the scheme before the app is ready
@@ -56,16 +56,15 @@ export function installSetupIPC(window: BrowserWindow, deps: {
   for (const name of names) ipcMain.removeHandler(name);
   ipcMain.handle("desktop:hub-get", async event => {
     if (!fromSetup(event.sender, event.senderFrame)) return { address: "" };
-    const locale = desktopLocale(app.getLocale());
-    const strings = await loadStrings(join(import.meta.dirname, "locales"), locale);
+    const strings = await loadStrings(join(import.meta.dirname, "locales"));
     const hub = deps.hub();
     const failed = deps.connectionFailed();
     const mode = deps.hasMainWindow() ? "settings" : (failed && hub ? "recovery" : "onboarding");
-    return { address: hub?.url.href ?? "", connectionFailed: failed, mode, platform: process.platform, locale, strings };
+    return { address: hub?.url.href ?? "", connectionFailed: failed, mode, platform: process.platform, locale: DESKTOP_LOCALE, strings };
   });
   ipcMain.handle("desktop:hub-set", async (event, value: unknown): Promise<ConnectResponse> => {
     if (!fromSetup(event.sender, event.senderFrame) || typeof value !== "string") {
-      return { ok: false, errorCode: "invalid_url", error: "Enter the hub's web address or pairing link." };
+      return { ok: false, errorCode: "invalid_url", error: "请输入 Hub 网页地址或配对链接。" };
     }
     try {
       parseConnectInput(value, { allowLoopbackHTTP: !app.isPackaged });

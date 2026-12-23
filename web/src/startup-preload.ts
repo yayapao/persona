@@ -1,8 +1,6 @@
 // The inline <head> script vite.config.ts's startup-preload plugin writes into index.html, the brotli copies it
 // writes of the files that script and the page load, and its checks of the startup namespaces and the first screen's
-// size. The config can load it without pulling in the client runtime. A test checks it against src/i18n/index.ts:
-// the languages it has catalogs for (LANGS) and how it
-// picks one (preferredLanguage) must stay the same as the client's.
+// size. The config can load it without pulling in the client runtime.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -15,29 +13,13 @@ import { MODULE_SWITCH_KEY } from "./core/module-switch";
 import { MODULE_HUB_KEY_PREFIX } from "./core/module-hub-storage";
 import { CLIENT_FEATURES, CLIENT_HEADERS, CLIENT_PLATFORM, CLIENT_PROTOCOL, CLIENT_PROTOCOL_HEADER, CLIENT_VERSION, DEV_MODE_KEY, MANAGER_CHOICE_KEY, MANAGER_HEADER, MIN_HUB_PROTOCOL, MIN_HUB_PROTOCOL_HEADER, READ_TIMEOUT_MS } from "./lib/early-contract";
 
-/** The languages under `dir` (src/i18n/locales): code → the language subtags its _meta.json matches. Build time only. */
-export function localeDirs(dir: string): Record<string, string[]> {
-  const out: Record<string, string[]> = {};
-  for (const d of readdirSync(dir, { withFileTypes: true })) {
-    if (!d.isDirectory()) continue;
-    try {
-      out[d.name] = (JSON.parse(readFileSync(join(dir, d.name, "_meta.json"), "utf8")) as { matches: string[] }).matches;
-    } catch {
-      // not a language directory
-    }
-  }
-  return out;
-}
-
 export interface PreloadFiles {
   shared: string[];
   app: string[];
   /** The modules' pages of their own (core/module-host.ts `standalonePages`), by their address' first segment: the
    *  module (left out while this browser switched it off, core/module-switch.ts) and its standalone.tsx's files. */
   standalone: Record<string, { module: string; files: string[] }>;
-  catalogs: Record<string, string>;
-  /** language subtag → language code (each _meta.json's matches) */
-  matches: Record<string, string>;
+  catalog: string;
 }
 
 /** The modules' pages of their own (core/module-host.ts `standalonePages`), read from each src/modules/<id>/module.ts as
@@ -118,7 +100,7 @@ export function earlyAssistantScript(): string {
   })();`;
 }
 
-/** Add a modulepreload (or style preload) link for the preferred language's catalog and the page's files. */
+/** Add a modulepreload (or style preload) link for the Simplified Chinese catalog and the page's files. */
 export function preloadScript(files: PreloadFiles, { earlyAssistant = false } = {}): string {
   return `(function () {
   var files = ${JSON.stringify(files)};
@@ -132,13 +114,7 @@ export function preloadScript(files: PreloadFiles, { earlyAssistant = false } = 
     l.href = "./" + href;
     document.head.appendChild(l);
   }
-  var lang = null;
-  try { lang = localStorage.getItem("persona.language"); } catch (e) {}
-  if (!Object.prototype.hasOwnProperty.call(files.catalogs, lang)) {
-    var tag = (navigator.languages && navigator.languages[0]) || navigator.language || "";
-    var primary = tag.trim().replace(/_/g, "-").split("-")[0].toLowerCase();
-    lang = Object.prototype.hasOwnProperty.call(files.matches, primary) ? files.matches[primary] : "en";
-  }
+  var lang = "zh-Hans";
   var base = new URL(document.baseURI).pathname;
   var path = location.pathname.indexOf(base) === 0 ? location.pathname.slice(base.length - 1) : location.pathname;
   var seg = /^\\/([^/]+)\\/[^/]/.exec(path);
@@ -157,7 +133,7 @@ export function preloadScript(files: PreloadFiles, { earlyAssistant = false } = 
     } catch (e) {}
   }
   ${earlyAssistant ? earlyAssistantScript() : ""}
-  [files.catalogs[lang]].concat(files.shared, own ? own.files : files.app).forEach(add);
+  [files.catalog].concat(files.shared, own ? own.files : files.app).forEach(add);
 })();`;
 }
 
