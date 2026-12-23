@@ -60,7 +60,7 @@ func TestInspectBackupWithoutAnInstallOrStaging(t *testing.T) {
 	if err := Run(context.Background(), args[:3], &stdout, &stderr); err != nil {
 		fatal(t, err)
 	}
-	if !strings.Contains(stdout.String(), "Offline backup integrity check passed.") ||
+	if !strings.Contains(stdout.String(), "备份离线完整性检查通过。") ||
 		!strings.Contains(stdout.String(), "personad backup verify") {
 		fatalf(t, "text report %q", stdout.String())
 	}
@@ -262,7 +262,7 @@ func TestInspectCLIHandlesPrivateErrorsAndHelp(t *testing.T) {
 	t.Setenv("PERSONA_LANG", "en")
 	var stdout, stderr bytes.Buffer
 	if err := Run(context.Background(), []string{"inspect", "--help"}, &stdout, &stderr); err != nil ||
-		!strings.Contains(stdout.String(), "without opening a database") {
+		!strings.Contains(stdout.String(), "无需连接数据库或解包") {
 		fatalf(t, "help %q: %v", stdout.String(), err)
 	}
 	var usage clitext.UsageError
