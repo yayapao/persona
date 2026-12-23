@@ -20,7 +20,8 @@
     "dev:public": "vite --config vite.public.config.ts",
     "build:review": "vite build --config vite.review.config.ts",
     "dev:review": "vite --config vite.review.config.ts",
-    "typecheck": "node scripts/typecheck.mjs"
+    "typecheck": "node scripts/typecheck.mjs",
+    "test:feishu-integrations": "node --test --test-force-exit scripts/feishu-integrations.test.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",

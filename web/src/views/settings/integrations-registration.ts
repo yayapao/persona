@@ -25,7 +25,7 @@ export function integrationSearchGroups(): SearchGroup[] {
     { tab: "integrations", group: t("settings-connectors.mail"), anchor: "mail", sub: "builtin:mail" },
     { tab: "integrations", group: t("settings-connectors.lark"), anchor: "lark-display", sub: "builtin:lark" },
     { tab: "integrations", group: t("settings-larkdisplay.title"), hint: joinWords(t("settings-larkdisplay.anti_recall"), t("settings-larkdisplay.edit_history")), anchor: "lark-display", sub: "builtin:lark" },
-    { tab: "integrations", group: t("settings-feishubot.title"), hint: t("settings-integrations.feishu_bot_description"), anchor: "", sub: bot },
+    { tab: "integrations", group: t("settings-connectors.lark"), hint: t("settings-integrations.feishu_bot_description"), anchor: "", sub: bot },
     { tab: "integrations", group: t("settings-larksync.title"), hint: joinWords(t("settings-larksync.add"), t("settings-larksync.schedule_label")), anchor: "", sub: bot },
     { tab: "integrations", group: t("settings-sent.entry_label"), hint: t("settings-sent.hint"), anchor: "sent", sub: "-sent" },
     { tab: "integrations", group: flow, hint: joinWords(t("settings-nav.tab_sources"), t("settings-nav.hint_sources")), anchor: "inbox-sources", sub: "-sources" },

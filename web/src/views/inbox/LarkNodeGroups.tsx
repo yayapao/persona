@@ -41,10 +41,10 @@ export function InboxLarkNodeGroups({ manager }: { manager: string }) {
   return configured ? <LarkNodeGroupsButton manager={manager} /> : null;
 }
 
-function GroupPicker({ manager }: { manager: string }) {
+export function GroupPicker({ manager }: { manager: string }) {
   const [groups, setGroups] = useState<LarkNodeGroupPage>();
   const [picked, setPicked] = useState<LarkNodeGroupPage["groups"][number]>();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
 
   const list = useCallback(async (before?: string, signal?: AbortSignal) => {
@@ -68,19 +68,31 @@ function GroupPicker({ manager }: { manager: string }) {
 
   if (picked) return <GroupConversation key={picked.thread} manager={manager} group={picked} onBack={() => setPicked(undefined)} />;
 
-  return <div className="space-y-2">
+  return <GroupPickerResults groups={groups} busy={busy} error={error} onPick={setPicked}
+    onLoad={(before) => void list(before)} />;
+}
+
+export function GroupPickerResults({ groups, busy, error, onPick, onLoad }: {
+  groups?: LarkNodeGroupPage;
+  busy: boolean;
+  error: string;
+  onPick: (group: LarkNodeGroupPage["groups"][number]) => void;
+  onLoad: (before?: string) => void;
+}) {
+  return <div className="space-y-2" aria-busy={busy}>
     {error && <p role="alert" className="text-label text-red">{error}</p>}
-    {groups && <ul className="divide-y divide-line">
+    {groups && groups.groups.length > 0 && <ul className="divide-y divide-line">
       {[...new Map(groups.groups.map((group) => [group.thread, group])).values()].map((group) =>
         <li key={group.thread}>
-          <button type="button" className="w-full rounded-lg px-2.5 py-2 text-left text-label hover:bg-hover" onClick={() => setPicked(group)}>
+          <button type="button" className="w-full rounded-lg px-2.5 py-2 text-left text-label hover:bg-hover" onClick={() => onPick(group)}>
             {group.name || group.thread.split(":").at(-1)}
           </button>
         </li>)}
     </ul>}
-    {groups && !groups.groups.length && !groups.before && <p className="text-label text-ink-3">{t("settings-integrations.lark_node_empty_groups")}</p>}
-    {busy && <Loading />}
-    {(error || groups?.before) && <Button tone="secondary" size="sm" disabled={busy} onClick={() => void list(error ? undefined : groups?.before)}>
+    {!busy && !error && groups && !groups.groups.length && !groups.before &&
+      <p role="status" className="text-label text-ink-3">{t("settings-integrations.lark_node_empty_groups")}</p>}
+    {busy && <Loading label={t("settings-integrations.lark_node_loading_groups")} />}
+    {(error || groups?.before) && <Button tone="secondary" size="sm" disabled={busy} onClick={() => onLoad(error ? undefined : groups?.before)}>
       {t(!error && groups?.before ? "settings-integrations.lark_node_more_groups" : "settings-integrations.lark_node_list_groups")}
     </Button>}
   </div>;
