@@ -278,7 +278,7 @@ func TestInspectCLIHandlesPrivateErrorsAndHelp(t *testing.T) {
 	}
 	stdout.Reset()
 	err := Run(context.Background(), []string{"inspect", "--bundle", name, "--json"}, &stdout, &stderr)
-	if err == nil || !strings.Contains(err.Error(), "unexpected") || strings.Contains(err.Error(), "private-member") ||
+	if err == nil || !strings.Contains(err.Error(), "备份中含有未记录、重复或无效的文件。") || strings.Contains(err.Error(), "private-member") ||
 		strings.Contains(err.Error(), name) || stdout.Len() != 0 || stderr.Len() != 0 {
 		fatalf(t, "error surfaced private data or partial output: %v %q %q", err, stdout.String(), stderr.String())
 	}
