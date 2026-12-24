@@ -65,6 +65,8 @@ func (h *Manager) Run(ctx context.Context) error {
 	}
 	defer close(h.stopped)
 	h.ctx = ctx
+	h.starting.Store(true)
+	defer h.starting.Store(false)
 	if ms, ok := h.store.(mailStore); ok && mailport.Factory(h.modules()) != nil {
 		var err error
 		if h.mail, err = mailport.Factory(h.modules())(mailwire.Config{DataDir: h.cfg.dir, SecretKey: h.secretKeyPath(), Store: ms,
@@ -128,6 +130,7 @@ func (h *Manager) publishReady() {
 	defer h.moduleUpdates.Unlock()
 	h.syncGitHubConnector()
 	close(h.started)
+	h.starting.Store(false)
 }
 
 func (h *Manager) shutdown() {
@@ -802,7 +805,7 @@ func (h *Manager) AppCall(ctx context.Context, p assistantwire.AppCall) (result 
 	default:
 		return nil, false, nil
 	}
-	if !h.startedNow() {
+	if !h.startedNow() && !h.waitChannelListStartup(ctx, p) {
 		return nil, true, errAssistantOffline
 	}
 	handled, failure = true, errAssistantOffline
