@@ -124,14 +124,21 @@ func (s *Component) purposeComplete(ctx context.Context, call assistantwire.Purp
 // CheckedCall is a model.complete whose params passed checkModelCall: what is sent, the schema the reply must match
 // and how long the whole call may take.
 type CheckedCall struct {
-	P            assistantwire.ModelCompleteParams `json:"-"`
-	candidates   []assistantwire.ModelCandidate
-	system       string
-	Turns        []ai.Message `json:"-"`
-	messageParts [][]ai.ContentPart
-	hasImages    bool
-	schema       map[string]any
-	Timeout      time.Duration `json:"-"`
+	P               assistantwire.ModelCompleteParams `json:"-"`
+	candidates      []assistantwire.ModelCandidate
+	system          string
+	Turns           []ai.Message `json:"-"`
+	messageParts    [][]ai.ContentPart
+	hasImages       bool
+	schema          map[string]any
+	Timeout         time.Duration `json:"-"`
+	disableThinking bool
+}
+
+// WithoutThinking asks the model to skip reasoning for this call only.
+func (c CheckedCall) WithoutThinking() CheckedCall {
+	c.disableThinking = true
+	return c
 }
 
 // CheckModelCall holds model.complete's params to their rules, before anything is resolved or sent.
@@ -322,6 +329,7 @@ func (s *Component) attemptModel(ctx context.Context, client *ai.Client, c Check
 	p := c.P
 	cctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	req.DisableThinking = req.DisableThinking || c.disableThinking
 	req.CacheSystem = p.CacheSystem
 	req.System, req.Messages, req.MessageParts, req.MaxTokens = c.system, c.Turns, c.messageParts, p.MaxTokens
 	add := func(u ai.Usage) {
