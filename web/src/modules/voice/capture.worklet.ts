@@ -10,6 +10,8 @@ export type CaptureCommand = { type: "mute"; on: boolean } | { type: "rate"; rat
 /** What it posts: one frame (PCM16, the machine's byte order: the page writes it little-endian), the rate it was made at
  *  (a frame posted before a `rate` command arrived is still at the old one) and its level 0…1. */
 export interface CaptureFrame {
+  /** Number of mute commands already processed on this ordered, page-local port. */
+  muteVersion: number;
   pcm: ArrayBuffer;
   rate: number;
   level: number;
@@ -25,6 +27,7 @@ const scope = globalThis as unknown as {
 class VoiceCapture extends scope.AudioWorkletProcessor {
   private resampler: Resampler;
   private muted = false;
+  private muteVersion = 0;
   private silence = new Float32Array(128);
 
   constructor(options?: { processorOptions?: { rate?: number; muted?: boolean } }) {
@@ -33,8 +36,11 @@ class VoiceCapture extends scope.AudioWorkletProcessor {
     this.muted = Boolean(options?.processorOptions?.muted);
     this.port.onmessage = (e: MessageEvent<CaptureCommand>) => {
       const c = e.data;
-      if (c.type === "mute") this.muted = c.on;
-      else if (c.type === "rate" && Number.isFinite(c.rate) && frameSamples(c.rate) >= 1 && c.rate !== this.resampler.to) {
+      if (c.type === "mute") {
+        this.muteVersion++;
+        this.muted = c.on;
+        if (c.on) this.resampler.silencePending();
+      } else if (c.type === "rate" && Number.isFinite(c.rate) && frameSamples(c.rate) >= 1 && c.rate !== this.resampler.to) {
         this.resampler = new Resampler(scope.sampleRate, c.rate);
       }
     };
@@ -49,7 +55,7 @@ class VoiceCapture extends scope.AudioWorkletProcessor {
       input = this.silence;
     }
     for (const frame of this.resampler.push(input)) {
-      const out: CaptureFrame = { pcm: frame.buffer as ArrayBuffer, rate: this.resampler.to, level: this.muted ? 0 : meterLevel(rms(frame)) };
+      const out: CaptureFrame = { muteVersion: this.muteVersion, pcm: frame.buffer as ArrayBuffer, rate: this.resampler.to, level: this.muted ? 0 : meterLevel(rms(frame)) };
       this.port.postMessage(out, [out.pcm]);
     }
     return true;
