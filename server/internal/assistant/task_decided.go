@@ -22,6 +22,16 @@ func relayedDecisionRef(ctx context.Context) SessionRef {
 	return ref
 }
 
+func manualDecisionError(a *acceptAsk, label string) error {
+	// Free text and a relayed answer cannot distinguish a decline from an attempt to grant execution.
+	for _, option := range a.Options {
+		if option.GrantsExecute && (label == "" || label == option.Label) {
+			return i18n.ErrEnglish("assistant-reports.execution_owner_required")
+		}
+	}
+	return nil
+}
+
 // An owner's answer to a task's decision given in a conversation (#6470, docs/assistant/todos.md "Decisions the owner
 // can answer"). The owner often answers a needs_user decision in the chat, in their own words, instead of on its card;
 // the conversation passing that on with agent_send alone leaves the decision waiting (in Needs you, raised again every
@@ -86,6 +96,11 @@ func (s *Service) toolTaskDecided(ctx context.Context, machine, self string, arg
 	if t.DoneAt == nil && t.Supervision.state(t) == reviewUserCheck || ok && t.DoneAt != nil && !decideAsk(&asked) && asked.AcceptedAt.IsZero() {
 		return s.toolTaskDecidedUserCheck(ctx, machine, self, t.ID, a.Option, a.Said)
 	}
+	if ok && decideAsk(&asked) && asked.AcceptedAt.IsZero() {
+		if err := manualDecisionError(&asked, a.Option); err != nil {
+			return "", err
+		}
+	}
 	if ok && asked.Check == "" && terminationWords(a.Option) && terminationWords(a.Said) &&
 		slices.ContainsFunc(asked.Options, func(option DecisionOption) bool { return option.Label == a.Option }) {
 		return s.cancelFromChatDecision(ctx, t, asked, machine, self, a.Option, a.Said)
@@ -98,7 +113,7 @@ func (s *Service) toolTaskDecided(ctx context.Context, machine, self string, arg
 		result.taken = taken
 	} else {
 		// AI tool settlement never mints a composite one-shot outbound send grant.
-		result, err = s.chooseOption(context.WithValue(withoutCompositeOneShot(ctx), relayedDecisionContextKey{}, SessionRef{MachineID: machine, SessionID: self}), t.ID, "", a.Option)
+		result, err = s.chooseOption(context.WithValue(withoutCompositeOneShot(ctx), relayedDecisionContextKey{}, SessionRef{MachineID: machine, SessionID: self}), t.ID, asked.AskedAt.Format(timeKeyLayout), a.Option)
 	}
 	if ask, ok := s.askCopy(t.ID); errors.Is(err, errDecisionOption) && ok {
 		labels := make([]string, 0, len(ask.Options))
@@ -189,6 +204,9 @@ func (s *Service) decisionToldLocked(ctx context.Context, id, label, machine, se
 		return false, errFindingDropOwnerRequired
 	}
 	label = strings.TrimSpace(label)
+	if err := manualDecisionError(a, label); err != nil {
+		return false, err
+	}
 	if !slices.ContainsFunc(a.Options, func(o DecisionOption) bool { return o.Label == label }) {
 		return false, errDecisionOption
 	}
