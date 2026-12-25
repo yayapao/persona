@@ -90,9 +90,24 @@ func (s core) interactionEnded(ix proto.Interaction) bool {
 	return ended
 }
 
-// postInteractionCard posts ix's card once, unless it ended meanwhile.
+// askAgentGone trusts a matching pending occurrence over cached session absence: a live agent can
+// be known by an alias or ask before its first inventory row, while an unqueued occurrence cannot
+// be answered from the card.
+func (s core) askAgentGone(ix proto.Interaction) bool {
+	if !s.h.AgentGone(ix) {
+		return false
+	}
+	current, pending := s.h.AskPending(ix.ID)
+	return !pending || differentBotCardOccurrence(current, ix)
+}
+
+// postInteractionCard posts ix's card once unless it ended or its agent is gone; gone sessions are skipped without resolution.
 func (s core) postInteractionCard(ctx context.Context, ix proto.Interaction) {
 	if s.interactionEnded(ix) { // ended while this looked at the bot: not asked (the core's record before the chat, never in it)
+		return
+	}
+	if ix.SessionID != "" && s.askAgentGone(ix) {
+		s.logf("bots: card for %s: agent %s/%s is gone; not posted", ix.ID, ix.MachineID, ix.SessionID)
 		return
 	}
 	if hook, ok := s.h.(interface{ AskPostHook(proto.Interaction) }); ok {
