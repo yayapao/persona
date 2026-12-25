@@ -19,12 +19,12 @@ import (
 // reads), or working, starting or with background work; one
 // with a card waiting or queued input; one the manager is to wake or continue (session_work); one linked to an open
 // to-do; one the owner filed under a current direction (direction_sessions_keep.go, #11515); an assistant
-// conversation; a review's reviewer; a subagent's row; a session another tool lists live (an app-server's row); the
-// Claude desktop app's session, which that app's sidebar keeps whatever its age (only an archive there or the user's
-// here takes it off, #3304, #8408); with no to-do, one whose last words ask the user something.
+// conversation; a review's reviewer; a subagent's row; a session another tool lists live (an app-server's row); any
+// desktop app's session (agent_surface "desktop", Claude Desktop or the Codex App), whose sidebar keeps it until
+// archived there or by the user here (#8408, #40213); with no to-do, one whose last words ask the user something.
 //
-// A closed Codex thread (codex_history, the Codex App's too, #25286) or runtime session is archived like the rest. Every
-// automatic archive is Persona's alone (personaOnly): the tool that owns it is not asked to archive it (#25036,
+// A closed non-desktop Codex thread (codex_history) or runtime session is archived like the rest. Every automatic
+// archive is Persona's alone (personaOnly): the tool that owns it is not asked to archive it (#25036,
 // internal/assistant/nativearchive), nor to restore it when the archive is lifted. Only the user's archive changes
 // another tool.
 
@@ -142,9 +142,8 @@ func autoArchivable(c proto.Session, now time.Time, idle time.Duration, onOpenTo
 		return false
 	case c.Assistant || c.IsSubagent || !autoArchiveSource(c.SourceKind):
 		return false
-	case c.AgentSurface == transcript.SurfaceDesktop && c.SourceKind == "":
-		// The Claude desktop app's offline rows (node/sessions_offline.go) say just the surface; a Codex App thread
-		// says codex_history and goes like a command-line one, Persona-only, its sidebar untouched (#25286).
+	case c.AgentSurface == transcript.SurfaceDesktop:
+		// Desktop apps own the active list and archive lifecycle of their sessions; only an explicit archive removes one.
 		return false
 	case !sessionClosed(c) || c.UpdatedAt.IsZero():
 		return false
