@@ -53,7 +53,7 @@ import { isExternalDirection, readDirectionTree } from "./direction-names";
 import { unlistedConversations } from "./conversation-origins";
 import { directionTreeAwaitsHello } from "./direction-tree";
 import { configureMessageFeedback, resetMessageFeedback } from "./message-send";
-import { afterEvent, afterHello, graceUntil, isResumed, NO_CURSOR, refusedDelay, RESTART_FAST_MS, retryDelay, shownConn, wsQuery, type Drop, type EventCursor } from "./reconnect";
+import { afterEvent, afterHello, graceUntil, helloResumes, isResumed, NO_CURSOR, refusedDelay, RESTART_FAST_MS, retryDelay, shownConn, wsQuery, type Drop, type EventCursor } from "./reconnect";
 import { wsAuthProtocols } from "./ws-auth";
 import { currentCountsHub, parseCountsView, readCountsViews, reduceCountsViews, writeCountsViews, type CountsViewEvent, type KeptCountsViews } from "./counts-view";
 import { forgetNodeVersions, noteNodeVersions } from "./thumb-epoch";
@@ -1052,6 +1052,7 @@ export function connect() {
       return;
     }
     const refreshAfterHello = refreshOnHello;
+    let effectiveMsg = msg;
     if (msg.type === "hello") {
       const compat = evaluateHubCompat(msg);
       const diagnostic = !("hub_id" in msg) && !("features" in msg) && "server_version" in msg && "build" in msg
@@ -1061,6 +1062,11 @@ export function connect() {
         if (compat) noteClientCompatRefusal(compat);
         return;
       }
+      // A resumed hello is real only on the same non-empty stream the cursor already holds (lib/reconnect.ts
+      // helloResumes). Normalize before onMessage moves the cursor or any listener sees this hello.
+      const prevCursor = cursor;
+      const effectiveResumed = helloResumes(prevCursor, msg);
+      if (msg.resumed === true && !effectiveResumed) effectiveMsg = { ...msg, resumed: false };
       refreshOnHello = refresh;
       authenticatedSocket = sock;
       refusals = 0;
@@ -1069,10 +1075,10 @@ export function connect() {
     }
     pushing = true;
     try {
-      onMessage(msg, refreshAfterHello);
-      if (msg.type === "hello") {
+      onMessage(effectiveMsg, refreshAfterHello);
+      if (effectiveMsg.type === "hello") {
         socketChanged(true);
-        if (appSocketReady() && sockOwner === credentialOwner()) uiPlacementListeners.forEach((listener) => listener(msg));
+        if (appSocketReady() && sockOwner === credentialOwner()) uiPlacementListeners.forEach((listener) => listener(effectiveMsg));
       }
     } finally {
       pushing = false;
