@@ -108,9 +108,38 @@ type Plugin struct {
 	tests  atomic.Int64
 }
 
+// rejectRedirects stops the client at a 3xx response instead of following it.
+// Every service request carries an X-Api-* credential header, and Go copies
+// these custom headers onto a redirect target, so a redirect must not be
+// followed.
+func rejectRedirects(*http.Request, []*http.Request) error {
+	return http.ErrUseLastResponse
+}
+
+// newAPIClient builds the default client for authenticated service calls.
+func newAPIClient() *http.Client {
+	return &http.Client{CheckRedirect: rejectRedirects}
+}
+
+// guardRedirects makes a caller-supplied client safe for credential-bearing
+// calls without mutating it: a client without its own redirect policy is
+// copied and given rejectRedirects, while a client that already defines a
+// policy is returned unchanged. A nil client gets the guarded default.
+func guardRedirects(client *http.Client) *http.Client {
+	if client == nil {
+		return newAPIClient()
+	}
+	if client.CheckRedirect == nil {
+		guarded := *client
+		guarded.CheckRedirect = rejectRedirects
+		return &guarded
+	}
+	return client
+}
+
 // newPlugin is a run with form and key, speaking lang to the owner.
 func newPlugin(form settingsForm, key string, lang string, logger *log.Logger) *Plugin {
-	return &Plugin{form: form, cred: form.cred(key), lang: language(lang, "zh-Hans"), logger: logger, client: &http.Client{},
+	return &Plugin{form: form, cred: form.cred(key), lang: language(lang, "zh-Hans"), logger: logger, client: newAPIClient(),
 		asrBase: asrBase, ttsURL: ttsURL}
 }
 
@@ -214,7 +243,8 @@ func (pl *Plugin) settings(ctx context.Context, method string, raw json.RawMessa
 	}
 	ctx, cancel := context.WithTimeout(ctx, checkMost)
 	defer cancel()
-	return pl.checkSettings(ctx, parseForm(p.Config), p.Secrets[SecretKey], ext.SettingsCheckClient(p)), nil
+	client := guardRedirects(ext.SettingsCheckClient(p))
+	return pl.checkSettings(ctx, parseForm(p.Config), p.Secrets[SecretKey], client), nil
 }
 
 // since is how long ago t was, rounded for a log line.

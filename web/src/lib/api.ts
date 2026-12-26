@@ -605,7 +605,7 @@ async function runSharedGet(key: string, entry: InFlightGet, path: string, init:
           data = { error: /^\s*</.test(text) ? "" : text };
           isJson = false;
         }
-        if (!notModified && !allowHtmlResponse && EDGE_AUTH_STATUSES.has(res.status) && !isJson && intercepted(res)) {
+        if (!notModified && !allowHtmlResponse && !readFailed && EDGE_AUTH_STATUSES.has(res.status) && intercepted(res, isJson)) {
           requestCrumb(method, path, res.status);
           if (owner === undefined || (owner === credentialOwner() && (init.token === undefined || init.token === getToken()))) {
             reloadForSignIn();
@@ -681,7 +681,7 @@ async function request<T>(path: string, init: ApiOptions, binary = false): Promi
     data = { error: /^\s*</.test(text) ? "" : text };
     isJson = false;
   }
-  if (!notModified && !allowHtmlResponse && EDGE_AUTH_STATUSES.has(res.status) && !isJson && intercepted(res)) {
+  if (!notModified && !allowHtmlResponse && !readFailed && EDGE_AUTH_STATUSES.has(res.status) && intercepted(res, isJson)) {
     requestCrumb(method, path, res.status);
     if ((isAuthContextCurrent?.() ?? true)
       && (owner === undefined || (owner === credentialOwner() && (init.token === undefined || init.token === getToken())))) {
