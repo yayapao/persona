@@ -21,6 +21,7 @@ func historyResponse(runs []ScheduleRun) map[string]any {
 	final := make([]ScheduleRun, 0, len(runs))
 	for i := range runs {
 		runs[i].Of = time.Time{}
+		runs[i].StreakDeferred = false
 		if !runs[i].Phase.Unresolved() && !runs[i].DeliveryUnknown {
 			final = append(final, runs[i])
 		}
