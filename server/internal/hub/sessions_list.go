@@ -638,11 +638,23 @@ func legacyListCut(s *proto.Session) {
 		}
 	}
 	s.Queued = nil
+	s.QueuedRelayed = 0
+	s.Hierarchy = cutQueuedHierarchy(s.Hierarchy)
 	s.Background = nil
 	s.SetBackgroundEnded(nil)
 	s.Subagents = nil
 	s.Workflows = nil
 	s.Ports = nil
+}
+
+// cutQueuedHierarchy copy-on-write clears QueuedUnconfirmed when list truncation strips s.Queued.
+func cutQueuedHierarchy(h *proto.SessionHierarchy) *proto.SessionHierarchy {
+	if h == nil || len(h.QueuedUnconfirmed) == 0 {
+		return h
+	}
+	cp := *h
+	cp.QueuedUnconfirmed = nil
+	return &cp
 }
 
 // runtimeSummary deliberately excludes transcript/task arrays and chat-only
