@@ -545,7 +545,8 @@ func (s *Component) kbArchiveLane(ctx context.Context, e *kb.Engine, r *Rounds) 
 		return // read a moment ago (kbPrepare); the next round tries again
 	}
 	s.guarded(ctx, func() { s.kbRezone(e.Store, loc) })
-	s.guarded(ctx, func() { s.Connectors(ctx, e) }) // mail, GitHub, the plugins'…, each when it is due
+	var availableItems []string
+	s.guarded(ctx, func() { availableItems = s.Connectors(ctx, e) }) // mail, GitHub, the plugins'…, each when it is due
 	// The steps that look at every chat or project: at most every kbScanEvery, sooner while one stopped at its cap.
 	if now := time.Now(); r.scan.due(now) {
 		more := false
@@ -604,7 +605,7 @@ func (s *Component) kbArchiveLane(ctx context.Context, e *kb.Engine, r *Rounds) 
 			}
 		})
 	}
-	s.guarded(ctx, func() { s.collectDueItems(ctx, e, r) })
+	s.guarded(ctx, func() { s.collectDueItems(ctx, e, r, availableItems) })
 	// The owner's Lark minutes and document titles, through lark-cli (kb.lark_minutes, off by default).
 	s.guarded(ctx, func() { s.LarkMinutes(ctx, e, r) })
 	daily := time.Since(r.prune) >= 24*time.Hour
