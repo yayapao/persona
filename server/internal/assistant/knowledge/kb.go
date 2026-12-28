@@ -83,6 +83,7 @@ type kbState struct {
 	itemWrites       sync.Mutex // serializes the unified item ingestion core (pull CollectItems and push PutItems) and Forget's item deletion; lock order is sourceWrites → postWrites → itemWrites
 	archiveCleanupMu sync.Mutex
 	archiveCleanup   map[string]archiveReservation
+	chatFailures     pullFailures // sourceWrites protects retries; the kick listener only touches changed
 	mu               sync.Mutex
 	archivedAt       map[string]time.Time        // connector id → when its archive was last asked (kb_sources.go)
 	changed          map[string]bool             // connectors that said their chats changed: read at the next round (kbChangedFloor)
@@ -496,6 +497,8 @@ func (c *Component) loop(ctx context.Context) {
 // Rounds is when the archive lane last did what it does less often than every run (only that lane touches it).
 type Rounds struct {
 	items, prune, links time.Time
+	itemListing         pullRetry
+	itemFailures        pullFailures
 	lark                time.Time // the Lark minutes and documents import (kb_lark.go)
 	tagMore             bool      // item tagging stopped at its cap with untagged items left
 	scan                kbScans   // compression, project rewrites and finished projects (kbScanEvery)
@@ -542,7 +545,8 @@ func (s *Component) kbArchiveLane(ctx context.Context, e *kb.Engine, r *Rounds) 
 		return // read a moment ago (kbPrepare); the next round tries again
 	}
 	s.guarded(ctx, func() { s.kbRezone(e.Store, loc) })
-	s.guarded(ctx, func() { s.Connectors(ctx, e) }) // mail, GitHub, the plugins'…, each when it is due
+	var availableItems []string
+	s.guarded(ctx, func() { availableItems = s.Connectors(ctx, e) }) // mail, GitHub, the plugins'…, each when it is due
 	// The steps that look at every chat or project: at most every kbScanEvery, sooner while one stopped at its cap.
 	if now := time.Now(); r.scan.due(now) {
 		more := false
@@ -601,13 +605,7 @@ func (s *Component) kbArchiveLane(ctx context.Context, e *kb.Engine, r *Rounds) 
 			}
 		})
 	}
-	switch {
-	case s.kbItemsDue(r.items):
-		r.items = time.Now()
-		s.guarded(ctx, func() { r.tagMore = s.CollectItems(ctx, e, r.tagMore) })
-	case r.tagMore: // untagged items left past the last run's cap
-		s.guarded(ctx, func() { r.tagMore = s.kbTagItems(ctx, e, r.tagMore) })
-	}
+	s.guarded(ctx, func() { s.collectDueItems(ctx, e, r, availableItems) })
 	// The owner's Lark minutes and document titles, through lark-cli (kb.lark_minutes, off by default).
 	s.guarded(ctx, func() { s.LarkMinutes(ctx, e, r) })
 	daily := time.Since(r.prune) >= 24*time.Hour
