@@ -1186,7 +1186,7 @@ func resolveBareExecViaPath(name, pathEnv, cwd string, cache map[bareExecLookupK
 
 // executableTokenMatchesAllow compares argv0 against an allow rule's executable/prefix[0] strictly:
 //   - A bare-name rule (no '/') matches ONLY a bare argv0 resolved via PATH (never ./mycli or /tmp/x/mycli).
-//   - A path-qualified rule (contains '/') matches ONLY a path-qualified argv0 with an exact cleaned-path match.
+//   - A path-qualified rule (contains '/') matches ONLY an argv0 that resolves to the same path, preserving symlink/.. order.
 func executableTokenMatchesAllow(argv0, cwd, want string) bool {
 	if argv0 == "" || want == "" {
 		return false
@@ -1200,13 +1200,16 @@ func executableTokenMatchesAllow(argv0, cwd, want string) bool {
 		return false
 	}
 	cleanWant := filepath.Clean(want)
-	if filepath.Clean(argv0) == cleanWant {
-		return true
+	lexicalMatch := filepath.Clean(argv0) == cleanWant
+	if !lexicalMatch && cwd != "" && !filepath.IsAbs(argv0) && filepath.IsAbs(cleanWant) {
+		lexicalMatch = filepath.Clean(filepath.Join(cwd, argv0)) == cleanWant
 	}
-	if cwd != "" && !filepath.IsAbs(argv0) && filepath.IsAbs(cleanWant) {
-		return filepath.Clean(filepath.Join(cwd, argv0)) == cleanWant
+	if !lexicalMatch {
+		return false
 	}
-	return false
+	resolvedArgv, argvOK := resolveExplicitFilePathChecked(argv0, cwd)
+	resolvedWant, wantOK := resolveExplicitFilePathChecked(want, cwd)
+	return argvOK && wantOK && resolvedArgv == resolvedWant
 }
 
 // executableTokenMatchesTightening compares argv0 against a deny/confirm rule's executable/prefix[0]
@@ -1233,7 +1236,7 @@ func executableTokenMatchesTightening(argv0, cwd, want, pathEnv string, pathCach
 	}
 	var resolvedArgv string
 	if strings.Contains(argv0, "/") {
-		resolvedArgv = resolvePathThroughExistingAncestors(resolveExplicitFilePath(argv0, cwd))
+		resolvedArgv = resolvePathThroughExistingAncestors(rawExplicitFilePath(argv0, cwd))
 	} else {
 		resolvedArgv = resolveBareExecViaPath(argv0, pathEnv, cwd, pathCache)
 	}
@@ -1286,8 +1289,9 @@ func pathGlobMatchesAllow(pattern string, req commandGateRuleRequest, inv custom
 		if isDevNullRedir(rd.target) {
 			continue
 		}
-		resolved := resolveExplicitFilePathWithHome(rd.target, req.cwd, req.home)
-		if resolved == "" || !strictPathMatchesGlob(pattern, resolved) || isSensitiveAllowRedirTarget(rd.target, resolved, req) {
+		raw := rawExplicitFilePathWithHome(rd.target, req.cwd, req.home)
+		clean := resolveExplicitFilePathWithHome(rd.target, req.cwd, req.home)
+		if raw == "" || clean == "" || !strictPathMatchesGlob(pattern, raw) || isSensitiveAllowRedirTarget(rd.target, clean, req) {
 			return false
 		}
 	}
@@ -1302,7 +1306,7 @@ func pathGlobMatchesAllow(pattern string, req commandGateRuleRequest, inv custom
 		}
 		// Check executable path if it contains a slash.
 		if len(call.words) > 0 && strings.Contains(call.words[0], "/") {
-			execPath := resolveExplicitFilePath(call.words[0], req.cwd)
+			execPath := rawExplicitFilePath(call.words[0], req.cwd)
 			if execPath == "" || !strictPathMatchesGlob(pattern, execPath) {
 				return false
 			}
@@ -1319,15 +1323,15 @@ func pathGlobMatchesAllow(pattern string, req commandGateRuleRequest, inv custom
 			}
 			if strings.HasPrefix(w, "-") {
 				if _, after, ok := strings.Cut(w, "="); ok && after != "" && !strings.Contains(after, "://") {
-					cand := resolveExplicitFilePath(after, req.cwd)
-					if cand != "" && cand != "/dev/null" && !strictPathMatchesGlob(pattern, cand) {
+					cand := rawExplicitFilePath(after, req.cwd)
+					if cand != "" && filepath.Clean(cand) != "/dev/null" && !strictPathMatchesGlob(pattern, cand) {
 						return false
 					}
 				}
 				continue
 			}
-			cand := resolveExplicitFilePath(w, req.cwd)
-			if cand == "" || cand == "/dev/null" {
+			cand := rawExplicitFilePath(w, req.cwd)
+			if cand == "" || filepath.Clean(cand) == "/dev/null" {
 				continue
 			}
 			if !strictPathMatchesGlob(pattern, cand) {
@@ -1346,7 +1350,7 @@ func pathGlobMatchesTightening(pattern string, req commandGateRuleRequest, inv c
 	// Inspect every file redirection target (literal, relative, symlinked, dangling symlink, or dynamic).
 	for _, rd := range inv.redirs {
 		if !rd.tightDynamic {
-			if candidate := resolveExplicitFilePath(rd.tightTarget, req.cwd); candidate != "" && loosePathMatchesGlob(pattern, candidate) {
+			if candidate := rawExplicitFilePath(rd.tightTarget, req.cwd); candidate != "" && loosePathMatchesGlob(pattern, candidate) {
 				return criterionExact
 			}
 			continue
@@ -1354,8 +1358,8 @@ func pathGlobMatchesTightening(pattern string, req commandGateRuleRequest, inv c
 		// Dynamic redirection target: if static prefix itself already enters pattern (e.g. `/prod/"$FILE"`),
 		// treat as exact match; otherwise conservatively require confirmation so `"$OUT"` never silently bypasses.
 		if rd.tightStaticPrefix != "" {
-			if prefCand := resolveExplicitFilePath(rd.tightStaticPrefix, req.cwd); prefCand != "" {
-				if loosePathMatchesGlob(pattern, prefCand) || loosePathMatchesGlob(pattern, filepath.Join(prefCand, "__dynamic__")) {
+			if prefCand := rawExplicitFilePath(rd.tightStaticPrefix, req.cwd); prefCand != "" {
+				if loosePathMatchesGlob(pattern, prefCand) || loosePathMatchesGlob(pattern, prefCand+string(filepath.Separator)+"__dynamic__") {
 					return criterionExact
 				}
 			}
@@ -1365,7 +1369,7 @@ func pathGlobMatchesTightening(pattern string, req commandGateRuleRequest, inv c
 	for _, call := range inv.calls {
 		for i, w := range call.tightWords {
 			if !call.tightDynamic[i] {
-				if candidate := resolvePathCandidate(w, req.cwd); candidate != "" && loosePathMatchesGlob(pattern, candidate) {
+				if candidate := rawPathCandidate(w, req.cwd); candidate != "" && loosePathMatchesGlob(pattern, candidate) {
 					return criterionExact
 				}
 				// Also check bare non-option filenames resolved against cwd when a symlink points into pattern.
@@ -1380,8 +1384,8 @@ func pathGlobMatchesTightening(pattern string, req commandGateRuleRequest, inv c
 			// Dynamic argument: check static prefix first, then decide if it can be provably excluded.
 			sp := call.tightStaticPrefix[i]
 			if sp != "" {
-				if prefCand := resolvePathCandidate(sp, req.cwd); prefCand != "" {
-					if loosePathMatchesGlob(pattern, prefCand) || loosePathMatchesGlob(pattern, filepath.Join(prefCand, "__dynamic__")) {
+				if prefCand := rawPathCandidate(sp, req.cwd); prefCand != "" {
+					if loosePathMatchesGlob(pattern, prefCand) || loosePathMatchesGlob(pattern, prefCand+string(filepath.Separator)+"__dynamic__") {
 						return criterionExact
 					}
 				}
@@ -1394,7 +1398,7 @@ func pathGlobMatchesTightening(pattern string, req commandGateRuleRequest, inv c
 	if !inv.astOK {
 		for _, field := range strings.Fields(req.rawCommand) {
 			trimmed := strings.Trim(field, `"'(),;<>`)
-			if candidate := resolvePathCandidate(trimmed, req.cwd); candidate != "" && loosePathMatchesGlob(pattern, candidate) {
+			if candidate := rawPathCandidate(trimmed, req.cwd); candidate != "" && loosePathMatchesGlob(pattern, candidate) {
 				return criterionExact
 			}
 		}
@@ -1486,7 +1490,7 @@ func strictPathMatchesGlob(pattern, target string) bool {
 		(resolvedPat == "" || !proto.MatchCommandGatePathGlob(resolvedPat, clean)) {
 		return false
 	}
-	resolved, ok := resolvePathWithDanglingSymlinks(clean)
+	resolved, ok := resolvePathWithDanglingSymlinks(target)
 	if !ok {
 		return false
 	}
@@ -1506,7 +1510,7 @@ func loosePathMatchesGlob(pattern, target string) bool {
 		(resolvedPat != "" && proto.MatchCommandGatePathGlob(resolvedPat, clean)) {
 		return true
 	}
-	resolved, ok := resolvePathWithDanglingSymlinks(clean)
+	resolved, ok := resolvePathWithDanglingSymlinks(target)
 	if !ok || resolved == "" || resolved == clean {
 		return false
 	}
@@ -1533,11 +1537,11 @@ func allowScriptPathOf(call customRuleInvocation, cwd string) string {
 		return ""
 	}
 	if strings.Contains(call.words[0], "/") {
-		return resolveExplicitFilePath(call.words[0], cwd)
+		return rawExplicitFilePath(call.words[0], cwd)
 	}
 	if scriptInterpreters[filepath.Base(call.words[0])] && len(call.words) >= 2 &&
 		!call.dynamic[1] && !strings.HasPrefix(call.words[1], "-") && call.words[1] != "" {
-		return resolveExplicitFilePath(call.words[1], cwd)
+		return rawExplicitFilePath(call.words[1], cwd)
 	}
 	return ""
 }
@@ -1551,7 +1555,10 @@ func isDevNullRedir(rawTarget string) bool {
 }
 
 func isSensitiveAllowRedirTarget(rawTarget, cleanTarget string, req commandGateRuleRequest) bool {
-	resolved, ok := resolvePathWithDanglingSymlinks(cleanTarget)
+	resolved, ok := resolveExplicitFilePathWithHomeChecked(rawTarget, req.cwd, req.home)
+	if !ok {
+		resolved, ok = resolveExplicitFilePathWithHomeChecked(cleanTarget, req.cwd, req.home)
+	}
 	if !ok {
 		return true
 	}
@@ -1606,6 +1613,18 @@ func isRestrictedAllowRedirSystemOrHomePath(p, home string) bool {
 }
 
 func resolveExplicitFilePathWithHome(word, cwd, home string) string {
+	return resolveExplicitFilePath(expandExplicitFilePathHome(word, home), cwd)
+}
+
+func rawExplicitFilePathWithHome(word, cwd, home string) string {
+	return rawExplicitFilePath(expandExplicitFilePathHome(word, home), cwd)
+}
+
+func resolveExplicitFilePathWithHomeChecked(word, cwd, home string) (string, bool) {
+	return resolveExplicitFilePathChecked(expandExplicitFilePathHome(word, home), cwd)
+}
+
+func expandExplicitFilePathHome(word, home string) string {
 	if word == "" || strings.Contains(word, "://") {
 		return ""
 	}
@@ -1618,27 +1637,53 @@ func resolveExplicitFilePathWithHome(word, cwd, home string) string {
 			if word == "~" {
 				word = h
 			} else {
-				word = filepath.Join(h, strings.TrimPrefix(word, "~/"))
+				word = h + string(filepath.Separator) + strings.TrimPrefix(word, "~/")
 			}
 		}
 	}
-	return resolveExplicitFilePath(word, cwd)
+	return word
 }
 
 func resolveExplicitFilePath(word, cwd string) string {
+	raw := rawExplicitFilePath(word, cwd)
+	if raw == "" {
+		return ""
+	}
+	return filepath.Clean(raw)
+}
+
+// resolveExplicitFilePathChecked follows symlinks and ".." in source order; rawExplicitFilePath
+// retains the lexical spelling so allow checks can require both forms to stay inside the rule.
+func resolveExplicitFilePathChecked(word, cwd string) (string, bool) {
+	raw := rawExplicitFilePath(word, cwd)
+	if raw == "" {
+		return "", false
+	}
+	return resolvePathWithDanglingSymlinks(raw)
+}
+
+func rawExplicitFilePath(word, cwd string) string {
 	if word == "" || strings.Contains(word, "://") {
 		return ""
 	}
 	if filepath.IsAbs(word) {
-		return filepath.Clean(word)
+		return word
 	}
 	if cwd != "" {
-		return filepath.Clean(filepath.Join(cwd, word))
+		return cwd + string(filepath.Separator) + word
 	}
 	return filepath.Clean(word)
 }
 
 func resolvePathCandidate(word, cwd string) string {
+	raw := rawPathCandidate(word, cwd)
+	if raw == "" {
+		return ""
+	}
+	return filepath.Clean(raw)
+}
+
+func rawPathCandidate(word, cwd string) string {
 	if word == "" || !strings.Contains(word, "/") {
 		return ""
 	}
@@ -1652,13 +1697,7 @@ func resolvePathCandidate(word, cwd string) string {
 			return ""
 		}
 	}
-	if filepath.IsAbs(word) {
-		return filepath.Clean(word)
-	}
-	if cwd != "" {
-		return filepath.Clean(filepath.Join(cwd, word))
-	}
-	return filepath.Clean(word)
+	return rawExplicitFilePath(word, cwd)
 }
 
 func commandTouchesGatedConnector(cfg proto.AssistantLark, v larkVerdict, rawCommand, analysisCommand string, gateWriteFound bool) bool {
