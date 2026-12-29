@@ -1574,7 +1574,14 @@ func (r *Runner) SendTextAs(ctx context.Context, identity, chatID, text, idempot
 	if idempotencyKey != "" {
 		args = append(args, "--idempotency-key", idempotencyKey)
 	}
-	return r.RunAs(ctx, identity, args...)
+	out, err := r.RunAs(ctx, identity, args...)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.checkSendEnvelope(identity, out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // ReplyText replies to a known message as the bot identity. Structured Markdown
@@ -1607,7 +1614,44 @@ func (r *Runner) ReplyTextAs(ctx context.Context, identity, messageID, text, ide
 	if inThread {
 		args = append(args, "--reply-in-thread")
 	}
-	return r.RunAs(ctx, identity, args...)
+	out, err := r.RunAs(ctx, identity, args...)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.checkSendEnvelope(identity, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// checkSendEnvelope rejects exit-0 lark-cli send/reply responses whose JSON
+// envelope reports a failure or is malformed so callers never record failed
+// deliveries as sent.
+func (r *Runner) checkSendEnvelope(identity string, out []byte) error {
+	trimmed := bytes.TrimSpace(out)
+	if len(trimmed) == 0 || trimmed[0] != '{' {
+		return cliError(KindOther, errors.New("invalid send response JSON"))
+	}
+	var env struct {
+		OK    *bool           `json:"ok"`
+		Code  json.RawMessage `json:"code"`
+		Error json.RawMessage `json:"error"`
+	}
+	if err := json.Unmarshal(trimmed, &env); err != nil {
+		return cliError(KindOther, errors.New("invalid send response JSON"))
+	}
+	code := parseErrorCode(env.Code)
+	if (env.OK != nil && !*env.OK) || (code != "" && code != "0") || hasJSONError(env.Error) {
+		classified := classifyFailure(commandResult{stdout: trimmed})
+		if classified == nil {
+			classified = cliError(KindOther, errors.New("message send failed"))
+		}
+		if identity == "user" && signedOut(KindOf(classified)) {
+			r.invalidateAuth()
+		}
+		return classified
+	}
+	return nil
 }
 
 const (
