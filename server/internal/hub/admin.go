@@ -261,7 +261,7 @@ func (h *Hub) adminPage(dir string) http.Handler {
 		}
 		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
 		file := name
-		if st, err := fs.Stat(site, name); err != nil || st.IsDir() || strings.HasPrefix(path.Base(name), ".") {
+		if hasHiddenPathSegment(name) || !isFile(site, name) {
 			if strings.HasPrefix(name, "admin/assets/") {
 				http.NotFound(w, r)
 				return
