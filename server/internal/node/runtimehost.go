@@ -653,7 +653,7 @@ func (rh *RuntimeHost) serveConn(ctx context.Context, c io.ReadWriteCloser, daem
 	defer c.Close()
 	peer := rpc.New("r", c)
 	peer.TrackReplies = true
-	peer.Cancels = map[string]bool{"session.start": true, "session.items": true, "session.item": true, "session.image": true}
+	peer.Cancels = map[string]bool{"launchers.check": true, "session.start": true, "session.items": true, "session.item": true, "session.image": true}
 	pid := 0
 	sameUser := false
 	var procID osproc.ProcIdentity

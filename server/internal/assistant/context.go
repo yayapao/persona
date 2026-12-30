@@ -267,17 +267,20 @@ func (s *Service) contextSnapshotRev(ctx context.Context, scope string, backgrou
 	// The recently notified list is read live (the cached snapshot may be 45 s behind), from the log's in-memory view
 	// (never waiting for its lock), and numbered with the read: overlapping sends to one conversation may arrive out of
 	// order, and the node drops the older answer (node/assistant_context.go).
-	var rev int64
 	if notified {
 		s.notifiedView(ctx) // a cold log is read before the numbering lock is taken
-		rev = cs.rev.readLive(func() {
+	}
+	rev := cs.rev.readLive(func() {
+		s.schedule().FillSnapshotMissesForContext(out.Now, self, main && !background, !background && (main || notified || leaderDirect || s.isLeader(ctx, self)), func(id string) (string, string, string) {
+			t, _ := s.todoNow(id)
+			return t.Origin, supervisorOf(t), t.DirectionID
+		}, &out)
+		if notified {
 			var ok bool
 			out.Notified, out.NotifiedTotal, ok = s.readNotified(ctx, time.Now())
 			out.NotifiedUnavailable = !ok
-		})
-	} else {
-		rev = cs.rev.readLive(func() {})
-	}
+		}
+	})
 	if main && !background {
 		s.addSourceSyncToSnapshot(ctx, &out)
 		if cfg.directPromptOn() { // the direct prompt profile's main conversation: the time and what needs the owner
@@ -285,8 +288,7 @@ func (s *Service) contextSnapshotRev(ctx context.Context, scope string, backgrou
 		}
 	}
 	if leaderDirect && !main && !background {
-		// A direction leader under the direct prompt profile (leaderDirectOn): the direct snapshot of the tasks its scope
-		// shows. Without a main conversation the scope is "" and the leader sees every task, as under the standard profile.
+		// Direct leader profile: missed runs are already limited to this conversation's own origins and linked tasks.
 		return prompts.RenderSnapshotDirect(livesnapshot.Direct(out, scope, true), out.Language), rev
 	}
 	if cfg.collaborationRolesOn() {
@@ -297,7 +299,7 @@ func (s *Service) contextSnapshotRev(ctx context.Context, scope string, backgrou
 		}
 		out.DefaultCodingAgent = s.models().DefaultCodingAgentSummary(ctx)
 	}
-	out = livesnapshot.Scope(out, scope)
+	out = livesnapshot.KeepMissed(livesnapshot.Scope(out, scope), !background)
 	out.Asked = livesnapshot.MarkAskedBy(out.Asked, machine, self)
 	if background {
 		out = backgroundSnapshot(out)
