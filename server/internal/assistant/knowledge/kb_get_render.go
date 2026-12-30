@@ -616,11 +616,16 @@ func foldCompactReview(reviewText string) (string, string) {
 	if reviewText == "" {
 		return reviewText, ""
 	}
-	out, note, ok := foldTopLevelRawList([]byte(reviewText), "sources", kbGetCompactListCap)
+	// Needs-review projects put a localized label before the JSON block. Keep that prefix and fold the block itself.
+	jsonAt := strings.IndexByte(reviewText, '{')
+	if jsonAt < 0 {
+		return reviewText, ""
+	}
+	out, note, ok := foldTopLevelRawList([]byte(reviewText[jsonAt:]), "sources", kbGetCompactListCap)
 	if !ok {
 		return reviewText, ""
 	}
-	return string(out), note
+	return reviewText[:jsonAt] + string(out), note
 }
 
 func writeTrimmedRecordingNote(b *strings.Builder, kind string, d *kb.Detail, loc *time.Location) {
