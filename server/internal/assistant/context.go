@@ -287,7 +287,7 @@ func (s *Service) contextSnapshotRev(ctx context.Context, scope string, backgrou
 	if leaderDirect && !main && !background {
 		// A direction leader under the direct prompt profile (leaderDirectOn): the direct snapshot of the tasks its scope
 		// shows. Without a main conversation the scope is "" and the leader sees every task, as under the standard profile.
-		return prompts.RenderSnapshotDirect(livesnapshot.Direct(out, scope, true), out.Language), rev
+		return prompts.RenderSnapshotDirect(livesnapshot.KeepMissed(livesnapshot.Direct(out, scope, true), false), out.Language), rev
 	}
 	if cfg.collaborationRolesOn() {
 		s.addSnapshotRoles(ctx, &out)
@@ -297,7 +297,7 @@ func (s *Service) contextSnapshotRev(ctx context.Context, scope string, backgrou
 		}
 		out.DefaultCodingAgent = s.models().DefaultCodingAgentSummary(ctx)
 	}
-	out = livesnapshot.Scope(out, scope)
+	out = livesnapshot.KeepMissed(livesnapshot.Scope(out, scope), main && !background)
 	out.Asked = livesnapshot.MarkAskedBy(out.Asked, machine, self)
 	if background {
 		out = backgroundSnapshot(out)

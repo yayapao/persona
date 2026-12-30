@@ -52,6 +52,15 @@ func Scope(snap prompts.Snapshot, scope string) prompts.Snapshot {
 	return snap
 }
 
+// KeepMissed keeps the missed scheduled runs (Missed, MissedTotal) only on the main conversation's snapshot; every
+// other conversation drops them. The briefing reads the missed runs on its own (today.go), so it is not affected.
+func KeepMissed(snap prompts.Snapshot, main bool) prompts.Snapshot {
+	if !main {
+		snap.Missed, snap.MissedTotal = nil, 0
+	}
+	return snap
+}
+
 // owns reports whether a conversation scoped to scope lists what o owns. A personal to-do has neither an origin nor a
 // supervisor, so only an unscoped snapshot ("") lists it.
 func owns(scope string, o prompts.SnapshotOwner) bool {
