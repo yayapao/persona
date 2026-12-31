@@ -245,6 +245,9 @@ type Fetch[T any] func(ctx context.Context, q Query) (Page[T], error)
 // source's own cursor. The window's end is brought down to the key's time, so a source is not paged from its newest
 // row for every page of the merge. complete: every page read said so.
 func Collect[T any](ctx context.Context, fetch Fetch[T], q Query, after *Key, want int) (Part[T], bool, error) {
+	if want <= 0 {
+		return Part[T]{}, true, nil
+	}
 	sub := Query{Since: q.Since, Until: q.Until, Limit: min(MaxLimit, want+50)}
 	if after != nil {
 		if end := time.UnixMilli(after.T + 1); end.Before(sub.Until) {
