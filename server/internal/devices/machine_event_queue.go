@@ -44,6 +44,18 @@ type queuedMachineEvent struct {
 	listGap bool
 }
 
+func (ev queuedMachineEvent) fromClosedPeer() bool {
+	if ev.peer == nil || ev.event == "state.put" {
+		return false
+	}
+	select {
+	case <-ev.peer.Done():
+		return true
+	default:
+		return false
+	}
+}
+
 // machineEventQueue is a single-consumer FIFO queue owned by one Machine. Peer.Serve enqueues
 // incoming node events without touching the database or blocking frameAck / replies,
 // while one worker goroutine per Machine processes surviving events in arrival order.
@@ -269,7 +281,7 @@ func (q *machineEventQueue) run() {
 }
 
 func (q *machineEventQueue) dispatch(ev queuedMachineEvent) {
-	if ev.listGap && q.onListGap != nil {
+	if ev.listGap && q.onListGap != nil && !ev.fromClosedPeer() {
 		q.onListGap()
 	}
 	q.handle(ev.peer, ev.event, ev.params)
@@ -354,6 +366,8 @@ func (m *Machine) runPeerEventSync(peer *rpc.Peer, event string, params json.Raw
 }
 
 func (m *Machine) handleQueuedPeerEvent(peer *rpc.Peer, event string, params json.RawMessage) {
+	m.eventRetire.Lock()
+	defer m.eventRetire.Unlock()
 	if peer != nil && event != "state.put" {
 		select {
 		case <-peer.Done():

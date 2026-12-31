@@ -9,6 +9,9 @@ import (
 	"io"
 	"os/exec"
 	"strings"
+	"time"
+
+	"github.com/nwverse/persona/server/internal/osproc"
 )
 
 // PaneSize is a pane's rect in pane.layout: the grid its programs see while a herdr client is attached. With none,
@@ -55,6 +58,14 @@ func (c *Client) Observe(ctx context.Context, pane string, cols, rows int, fn fu
 	defer cancel()
 	cmd := exec.CommandContext(runCtx, c.Bin, "terminal", "session", "observe", pane, "--cols", fmt.Sprint(cols), "--rows", fmt.Sprint(rows))
 	cmd.Env = c.env()
+	cmd.SysProcAttr = osproc.SessionGroupAttr()
+	cmd.Cancel = func() error {
+		if cmd.Process == nil {
+			return nil
+		}
+		return osproc.StopGroup(cmd.Process.Pid, true)
+	}
+	cmd.WaitDelay = 2 * time.Second
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return err
