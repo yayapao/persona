@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/nwverse/persona/server/internal/i18n"
+	"github.com/nwverse/persona/server/internal/proto"
 )
 
 const (
@@ -38,6 +39,9 @@ func (s *Service) setReadonlyMode(ctx context.Context, raw json.RawMessage) (*ow
 		return nil, fmt.Errorf("no database on this manager")
 	}
 	return &ownChange{
+		// Relaxing the enforced read-only ceiling is an owner-only boundary change: neither the assistant in an
+		// autonomous turn nor an external-content turn may make it on the owner's behalf.
+		decisionClass: proto.DecisionInPerson,
 		cardText: func(l i18n.Lang) string {
 			return i18n.T(l, "assistant-settings_tool.change_readonly_mode", i18n.Args{"before": before, "after": mode})
 		},

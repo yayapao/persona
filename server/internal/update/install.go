@@ -41,14 +41,19 @@ func copyFile(from, to string) error {
 	})
 }
 
-// replaceFile puts what write writes in path's place through path.new in the same directory and a rename. The temp
-// file is synced before the rename and the directory after it, so a crash or power loss right after (the hub execs the
-// new binary next) leaves the old file or the whole new one, never an empty or partial one. A failure removes the
-// temp file.
+// replaceFile puts what write writes in path's place through a unique .new file in the same directory and a rename.
+// The temp file is synced before the rename and the directory after it, so a crash or power loss right after (the hub
+// execs the new binary next) leaves the old file or the whole new one, never an empty or partial one. A failure
+// removes the temp file.
 func replaceFile(path string, perm os.FileMode, write func(*os.File) error) error {
-	tmp := path + ".new"
-	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, perm)
+	out, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.new")
 	if err != nil {
+		return err
+	}
+	tmp := out.Name()
+	if err := out.Chmod(perm); err != nil {
+		_ = out.Close()
+		_ = os.Remove(tmp)
 		return err
 	}
 	err = write(out)
